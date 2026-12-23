@@ -86,6 +86,17 @@ struct Page {
         item.properties["command"] = json::string(std::move(command));
         if (!enabled) item.properties["enabled"] = json::boolean(false);
     }
+    // A picture with a caption (SDK 3), on a page with value["tiled"] and ["posters"]: the cover of the library's game
+    // `game_key`, or the one launchme finds for `artwork` (a game's name) on `platform`. A click sends `command`.
+    json::Value& tile(std::string title, std::string subtitle, std::string command, const std::string& game_key, const std::string& platform) {
+        const auto artwork = title;
+        auto& item = row(std::move(title), std::move(subtitle));
+        item.properties["tile"] = json::boolean(true);
+        item.properties["command"] = json::string(std::move(command));
+        if (!game_key.empty()) item.properties["gameKey"] = json::string(game_key);
+        else { item.properties["artworkName"] = json::string(artwork); item.properties["platform"] = json::string(platform); }
+        return item;
+    }
     void link(std::string title, std::string subtitle, std::string uri) { row(std::move(title), std::move(subtitle)).properties["uri"] = json::string(std::move(uri)); }
     json::Value response() const { auto out = json::object(); out.properties["page"] = value; return out; }
 };

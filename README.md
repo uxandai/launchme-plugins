@@ -1,6 +1,6 @@
 # launchme plugins
 
-Plugins for [launchme](https://github.com/uxandai/launchme), installed from **Settings → Plugins → Plugin catalogue** (launchme 1.1.1 and later).
+Plugins for [launchme](https://github.com/uxandai/launchme), installed from **Stores → Plugins** (in launchme 1.1.1: Settings → Plugins → Plugin catalogue).
 
 | Plugin | What it does | Uses |
 | --- | --- | --- |
@@ -20,7 +20,8 @@ in the catalogue has its source here and is built here, by [GitHub Actions](.git
    whom to credit) and your sources. [`sdk/plugin.hpp`](sdk/plugin.hpp) turns the C interface into one function: a request in,
    a response out.
 3. Add `launchme_plugin(<name> …)` to `CMakeLists.txt`, build, and try the ZIP with **Settings → Plugins → Install plugin from ZIP**.
-4. Open a pull request.
+4. Add its picture for the shop, `thumbnail.jpg`: 16:9, 960x540, yours to give away. The descriptions in `plugin.json` have at most 160 characters.
+5. Open a pull request.
 
 ```sh
 cmake -B build -DCMAKE_BUILD_TYPE=Release

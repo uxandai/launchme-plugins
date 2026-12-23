@@ -49,6 +49,9 @@ function(launchme_plugin name)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/plugins/${name}/NOTICE.md")
         set(extra "${CMAKE_CURRENT_SOURCE_DIR}/plugins/${name}/NOTICE.md")
     endif()
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/plugins/${name}/thumbnail.jpg") # The manifest's picture.
+        list(APPEND extra "${CMAKE_CURRENT_SOURCE_DIR}/plugins/${name}/thumbnail.jpg")
+    endif()
     add_custom_command(TARGET ${name} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/package/${name}" "${CMAKE_CURRENT_BINARY_DIR}/packages"
         COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:${name}>" "${CMAKE_CURRENT_BINARY_DIR}/manifests/${name}/plugin.json" ${extra} "${CMAKE_CURRENT_BINARY_DIR}/package/${name}"

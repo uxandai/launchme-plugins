@@ -92,6 +92,32 @@ int plugin_answers(const fs::path& root, const char* real) {
     if (json::serialize(none).find("no translation yet") == std::string::npos) return 25;
     const auto list = call(request("command", "list"));
     if (plugin::field(plugin::field(list, "page"), "sections").elements.at(1).properties.at("items").elements.size() < 50) return 26;
+    // The library's games first, with their own covers; a tile opens the game's page and Back returns to the list.
+    const auto with_library = [&](json::Value to) {
+        auto& library = to.properties["params"].properties["library"] = json::array();
+        library.elements.push_back(game("Animal Crossing: New Horizons", ""));
+        auto pc = game("Animal Crossing: New Horizons", ""); pc.properties["platform"] = json::string("GameCube"); pc.properties["key"] = json::string("custom:2");
+        library.elements.push_back(pc); library.elements.push_back(game("Some Unknown Game", ""));
+        return to;
+    };
+    const auto tiles = [&] { return plugin::field(plugin::field(plugin::field(call(with_library(request("command", "list"))), "page"), "sections").elements.at(0), "items").elements; };
+    const auto yours = tiles();
+    if (yours.size() != 1 || !plugin::flag(yours[0], "tile") || plugin::text(yours[0], "gameKey") != "custom:1" || plugin::text(yours[0], "command") != "show.01006F8002326000" || yours[0].get("badge")) return 27;
+    auto show = request("command", "show.01006F8002326000", game("Animal Crossing: New Horizons", "01006F8002326000"));
+    if (plugin::text(plugin::field(call(show), "page"), "back") != "list" || json::serialize(call(show)).find("Install the translation") == std::string::npos) return 28;
+    if (json::serialize(call(request("command", "show.01006F8002326000"))).find("not in your library") == std::string::npos) return 29;
+    if (json::serialize(call(request("command", "show.01006F8002326000", game("Animal Crossing: New Horizons", "0100000000000001")))).find("another ID") == std::string::npos) return 30;
+    // The badges: a translation to get, then one that is there, as the game's page was told; remembered between the runs.
+    const auto badge = [&] { return plugin::field(call(with_library(request("command", "news"))), "badges").elements; };
+    if (badge().size() != 1 || plugin::flag(badge()[0], "installed") || plugin::text(badge()[0], "gameKey") != "custom:1") return 31;
+    auto has = game("Animal Crossing: New Horizons", "01006F8002326000");
+    auto mod = json::object(); mod.properties["name"] = json::string("NXTranslate"); mod.properties["version"] = json::string("x");
+    has.properties["mods"] = json::array(); has.properties["mods"].elements.push_back(mod);
+    call(request("command", "open", has));
+    call(activate);
+    if (!plugin::flag(badge()[0], "installed") || !tiles()[0].get("badge")) return 32;
+    call(request("command", "open", game("Animal Crossing: New Horizons", "01006F8002326000")));
+    if (plugin::flag(badge()[0], "installed")) return 33;
     std::cout << json::serialize(page) << '\n';
     return 0;
 }

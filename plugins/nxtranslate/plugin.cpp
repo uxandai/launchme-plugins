@@ -20,6 +20,7 @@ constexpr const char* home = "https://github.com/TieruYT/NXTranslate";
 struct State {
     fs::path data;
     std::vector<nxt::Game> games;
+    std::vector<std::string> installed; // Title IDs with our mod, as launchme last told us; kept in installed.txt.
     bool read = false;
 } state;
 
@@ -71,6 +72,20 @@ const nxt::Game* byName(std::string_view name) {
     return nullptr;
 }
 
+// What launchme says about a game's mods is known only while its page is open: remembered for the badges and the list.
+fs::path installedFile() { return state.data / "installed.txt"; }
+bool isInstalled(const nxt::Game& game) { return std::find(state.installed.begin(), state.installed.end(), game.id) != state.installed.end(); }
+void remember(const nxt::Game& game, bool here) {
+    if (isInstalled(game) == here) return;
+    if (here) state.installed.push_back(game.id); else std::erase(state.installed, game.id);
+    std::ofstream out(installedFile(), std::ios::binary);
+    for (const auto& id : state.installed) out << id << '\n';
+}
+void readInstalled() {
+    std::ifstream in(installedFile(), std::ios::binary);
+    for (std::string line; std::getline(in, line) && state.installed.size() < 5000;) if (line.size() == 16) state.installed.push_back(line);
+}
+
 json::Value request(std::string id, const std::string& url, std::string file, std::string status, uint64_t bytes = 0) {
     auto one = json::object();
     one.properties["id"] = json::string(std::move(id));
@@ -106,12 +121,14 @@ void about(Page& page, const Request& r) {
     page.link("NXTranslate", say(r, "Tieru i autorzy tłumaczeń. Launchme tylko pobiera je z ich wydań.", "Tieru and the translations' authors. Launchme only downloads them from their releases."), home);
 }
 
-json::Value gamePage(const Request& r) {
+// `listed`: opened from the list (`show.<title ID>`), and Back returns there; the game may not be in the library.
+json::Value gamePage(const Request& r, const nxt::Game* listed = nullptr) {
     const auto& game = field(r.params, "game");
     const auto name = text(game, "name"), id = text(game, "titleId");
     Page page(say(r, "Polskie tłumaczenie", "Polish translation"));
     page.value.properties["dialog"] = json::boolean(true);
-    const auto* found = id.empty() ? byName(name) : byId(id);
+    const auto* found = listed ? listed : id.empty() ? byName(name) : byId(id);
+    if (listed) page.value.properties["back"] = json::string("list");
     page.section(found ? found->name : name);
     if (!found) {
         page.row(say(r, "Nie ma jeszcze tłumaczenia tej gry", "This game has no translation yet"), say(r, "Lista zmienia się często, zajrzyj tu później.", "The list changes often: look here later."));
@@ -120,10 +137,15 @@ json::Value gamePage(const Request& r) {
     }
     page.row(say(r, "Autor: ", "By ") + found->author, say(r, "Dla wersji gry: ", "For game version: ") + found->versions + " · " + size(r, found->size));
     const auto* mod = installed(r);
-    if (!flag(game, "modsReady"))
+    if (listed && text(game, "key").empty())
+        page.row(say(r, "Nie masz tej gry w bibliotece", "This game is not in your library"), say(r, "Dodaj ją w Ustawieniach → Emulacja, a tłumaczenie zainstalujesz stąd.", "Add it in Settings → Emulation, and install the translation from here."));
+    else if (listed && !id.empty() && !sameId(id, listed->id))
+        page.row(say(r, "Twoje wydanie gry ma inne ID", "Your release of the game has another ID"), say(r, "Tłumaczenie jest dla ID ", "The translation is for ID ") + listed->id);
+    else if (!flag(game, "modsReady"))
         page.row(say(r, "Nie znaleziono folderu modów emulatora", "The emulator's folder for mods was not found"),
                  say(r, "Uruchom grę raz w emulatorze i sprawdź, czy jej plik ma ID w nazwie.", "Start the game once in the emulator, and check that its file has the ID in its name."));
     else {
+        remember(*found, mod != nullptr);
         if (!mod) page.command(say(r, "Zainstaluj tłumaczenie", "Install the translation"), say(r, "Gra pozostanie bez zmian: tłumaczenie to mod, który można wyłączyć.", "The game stays as it is: the translation is a mod you can switch off."), "install");
         else if (text(*mod, "version") != found->package) page.command(say(r, "Zaktualizuj tłumaczenie", "Update the translation"), say(r, "Autor wydał nową wersję: ", "There is a new release: ") + found->release, "install");
         else page.row(say(r, "Zainstalowane i aktualne", "Installed and up to date"), found->release);
@@ -136,6 +158,8 @@ json::Value gamePage(const Request& r) {
 
 json::Value listPage(const Request& r) {
     Page page("NXTranslate");
+    page.value.properties["tiled"] = json::boolean(true);
+    page.value.properties["posters"] = json::boolean(true);
     const auto query = folded(text(r.params, "query"));
     auto search = json::object();
     search.properties["command"] = json::string("list");
@@ -152,17 +176,34 @@ json::Value listPage(const Request& r) {
             const auto* found = byName(text(game, "name"));
             if (!found || std::find(yours.begin(), yours.end(), found) != yours.end() || folded(found->name).find(query) == std::string::npos) continue;
             yours.push_back(found);
-            auto& row = page.row(found->name, line(*found));
-            row.properties["gameKey"] = json::string(text(game, "key"));
+            auto& tile = page.tile(found->name, line(*found), "show." + found->id, text(game, "key"), "Switch");
+            if (isInstalled(*found)) tile.properties["badge"] = json::string(say(r, "Zainstalowane", "Installed"));
         }
     page.section(say(r, "Wszystkie", "All of them"));
     for (const auto& game : state.games)
-        if (folded(game.name).find(query) != std::string::npos) {
-            if (game.source.starts_with("https://")) page.link(game.name, line(game), game.source);
-            else page.row(game.name, line(game));
-        }
+        if (std::find(yours.begin(), yours.end(), &game) == yours.end() && folded(game.name).find(query) != std::string::npos)
+            page.tile(game.name, line(game), "show." + game.id, {}, "Switch");
     about(page, r);
     return page.response();
+}
+
+// For the badges and the line on a game's page: which games of the library have a translation, and which have it installed.
+json::Value news(const Request& r) {
+    auto out = json::object();
+    auto& list = out.properties["badges"] = json::array();
+    const auto& library = field(r.params, "library");
+    if (library.type == json::Value::Type::array)
+        for (const auto& game : library.elements) {
+            const auto* found = byName(text(game, "name"));
+            if (!found || text(game, "platform") != "Switch") continue;
+            auto one = json::object();
+            one.properties["gameKey"] = json::string(text(game, "key"));
+            one.properties["label"] = json::string(say(r, "Polskie tłumaczenie", "Polish translation"));
+            one.properties["tip"] = json::string(say(r, "Dostępne polskie tłumaczenie, autor: ", "A Polish translation is available, by ") + found->author);
+            one.properties["installed"] = json::boolean(isInstalled(*found));
+            list.elements.push_back(std::move(one));
+        }
+    return out;
 }
 
 json::Value command(const Request& r) {
@@ -171,15 +212,19 @@ json::Value command(const Request& r) {
         const auto part = state.data / "catalog.part";
         if (flag(*got, "ok") && nxt::signedByAuthor(readFile(part, 64 << 20))) fs::rename(part, catalogueFile(), ec);
         else fs::remove(part, ec); // The last good list stays.
-        if (!readCatalogue()) return message(say(r, "Nie udało się pobrać listy tłumaczeń. Sprawdź połączenie.", "The list of translations could not be downloaded. Check the connection."));
+        if (!readCatalogue() && r.command == "news") return json::object(); // Asked quietly: another time.
+        if (!state.read) return message(say(r, "Nie udało się pobrać listy tłumaczeń. Sprawdź połączenie.", "The list of translations could not be downloaded. Check the connection."));
     } else if (!answered(r, "package") && (flag(r.params, "refresh") || !fresh() || (!state.read && !readCatalogue()))) return getCatalogue(r);
 
     if (r.command == "list") return listPage(r);
+    if (r.command == "news") return news(r);
+    if (r.command.starts_with("show.")) if (const auto* game = byId(std::string_view(r.command).substr(5))) return gamePage(r, game);
     if (r.command == "remove") {
         auto out = json::object();
         out.properties["mod"] = json::object();
         out.properties["mod"].properties["action"] = json::string("remove");
         out.properties["mod"].properties["name"] = json::string(mod_name);
+        if (const auto* found = byId(text(field(r.params, "game"), "titleId"))) remember(*found, false);
         out.properties["message"] = json::string(say(r, "Usunięto tłumaczenie", "The translation was removed"));
         return out;
     }
@@ -200,6 +245,7 @@ json::Value command(const Request& r) {
         mod.properties["name"] = json::string(mod_name);
         mod.properties["version"] = json::string(found->package);
         mod.properties["folder"] = json::string("ready");
+        remember(*found, true);
         out.properties["message"] = json::string(say(r, "Zainstalowano tłumaczenie. Autor: ", "The translation is installed. By ") + found->author);
         return out;
     }
@@ -207,7 +253,7 @@ json::Value command(const Request& r) {
 }
 
 json::Value handle(const Request& r) {
-    if (r.method == "activate") { state = {}; state.data = path(text(r.params, "dataDirectory")); return json::object(); }
+    if (r.method == "activate") { state = {}; state.data = path(text(r.params, "dataDirectory")); readInstalled(); return json::object(); }
     if (r.method == "deactivate") { state = {}; return json::object(); }
     if (r.method == "command") return command(r);
     return json::object();
