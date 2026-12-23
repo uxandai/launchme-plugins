@@ -71,20 +71,20 @@ const nxt::Game* byName(std::string_view name) {
     return nullptr;
 }
 
-json::Value request(std::string id, const std::string& url, std::string file, std::string status, json::Value state_value) {
+json::Value request(std::string id, const std::string& url, std::string file, std::string status, uint64_t bytes = 0) {
     auto one = json::object();
     one.properties["id"] = json::string(std::move(id));
     one.properties["url"] = json::string(url);
     one.properties["file"] = json::string(std::move(file));
+    if (bytes) one.properties["size"] = json::number(static_cast<double>(bytes)); // launchme shows how much is here.
     auto out = json::object();
     out.properties["requests"] = json::array();
     out.properties["requests"].elements.push_back(std::move(one));
-    out.properties["state"] = std::move(state_value);
     out.properties["status"] = json::string(std::move(status));
     return out;
 }
 json::Value getCatalogue(const Request& r) {
-    return request("catalogue", nxt::catalogue_url, "catalog.part", say(r, "Pobieranie listy tłumaczeń…", "Downloading the list of translations…"), json::object());
+    return request("catalogue", nxt::catalogue_url, "catalog.part", say(r, "Pobieranie listy tłumaczeń…", "Downloading the list of translations…"));
 }
 // The answer to one of our requests; null when it was not asked for.
 const json::Value* answered(const Request& r, std::string_view id) {
@@ -189,7 +189,7 @@ json::Value command(const Request& r) {
         const auto* found = id.empty() ? byName(text(game, "name")) : byId(id);
         if (!found) return gamePage(r);
         const auto* got = answered(r, "package");
-        if (!got) return request("package", nxt::packageUrl(*found), "package.part", say(r, "Pobieranie tłumaczenia…", "Downloading the translation…"), json::object());
+        if (!got) return request("package", nxt::packageUrl(*found), "package.part", say(r, "Pobieranie tłumaczenia…", "Downloading the translation…"), found->size); // A package is its files one after another.
         const auto part = state.data / "package.part", folder = state.data / "ready";
         const bool good = flag(*got, "ok") && nxt::unpack(*found, part, folder);
         fs::remove(part, ec);
