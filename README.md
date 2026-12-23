@@ -1,6 +1,6 @@
 # launchme plugins
 
-Plugins for [launchme](https://github.com/uxandai/launchme), installed from **Settings → Plugins → Catalogue**.
+Plugins for [launchme](https://github.com/uxandai/launchme), installed from **Settings → Plugins → Plugin catalogue** (launchme 1.1.1 and later).
 
 | Plugin | What it does | Uses |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ in the catalogue has its source here and is built here, by [GitHub Actions](.git
 2. Copy [`plugins/nxtranslate`](plugins/nxtranslate) as `plugins/<name>`: `plugin.json` (the manifest), `about.json` (author, licence,
    whom to credit) and your sources. [`sdk/plugin.hpp`](sdk/plugin.hpp) turns the C interface into one function: a request in,
    a response out.
-3. Add `launchme_plugin(<name> …)` to `CMakeLists.txt`, build, and try the ZIP with **Settings → Plugins → Install a plugin from a ZIP**.
+3. Add `launchme_plugin(<name> …)` to `CMakeLists.txt`, build, and try the ZIP with **Settings → Plugins → Install plugin from ZIP**.
 4. Open a pull request.
 
 ```sh
