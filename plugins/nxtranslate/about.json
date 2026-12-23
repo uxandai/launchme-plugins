@@ -1,0 +1,9 @@
+{
+  "author": "uxandai",
+  "homepage": "https://github.com/uxandai/launchme-plugins/tree/main/plugins/nxtranslate",
+  "license": "GPL-3.0",
+  "languages": ["pl"],
+  "credits": [
+    {"name": "NXTranslate (Tieru)", "url": "https://github.com/TieruYT/NXTranslate"}
+  ]
+}

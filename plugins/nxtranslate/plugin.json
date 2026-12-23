@@ -1,0 +1,21 @@
+{
+  "apiVersion": 1,
+  "sdk": 2,
+  "architecture": "@ARCHITECTURE@",
+  "id": "launchme.nxtranslate",
+  "version": "1.0.0",
+  "entry": "nxtranslate@LIBRARY@",
+  "iconText": "PL",
+  "tags": ["context", "screen", "integration"],
+  "library": true,
+  "gameFiles": true,
+  "network": ["github.com"],
+  "name": "NXTranslate",
+  "description": {"pl": "Polskie tłumaczenia gier na Switcha, z wydań ich autorów. Instalują się jako mod w emulatorze.",
+                  "en": "Polish translations of Switch games, from their authors' releases. Installed as a mod in the emulator."},
+  "settings": [],
+  "contributions": [
+    {"id": "translate", "kind": "context", "title": {"pl": "Polskie tłumaczenie", "en": "Polish translation"}, "command": "open", "platform": "Switch"},
+    {"id": "list", "kind": "page", "title": {"pl": "Wszystkie tłumaczenia", "en": "All translations"}, "command": "list"}
+  ]
+}

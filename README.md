@@ -1,0 +1,36 @@
+# launchme plugins
+
+Plugins for [launchme](https://github.com/uxandai/launchme), installed from **Settings → Plugins → Catalogue**.
+
+| Plugin | What it does | Uses |
+| --- | --- | --- |
+| [NXTranslate](plugins/nxtranslate) | Polish translations of Switch games, installed as a mod in your emulator | the public feed of [NXTranslate](https://github.com/TieruYT/NXTranslate) by Tieru |
+
+launchme reads [`catalogue.json`](catalogue.json) from this repository. Each plugin has a package for each system with its
+SHA-256, and launchme opens a package only when the checksum agrees. Nothing is installed or updated without your click.
+
+A plugin is a native library which runs inside launchme with your rights: it is **not** a sandbox. That is why every plugin
+in the catalogue has its source here and is built here, by [GitHub Actions](.github/workflows/build.yml).
+
+## Your own plugin
+
+1. Read the [SDK guide](https://github.com/uxandai/launchme/blob/main/docs/plugins/README.md) and the
+   [messages](https://github.com/uxandai/launchme/blob/main/docs/plugins/API.md).
+2. Copy [`plugins/nxtranslate`](plugins/nxtranslate) as `plugins/<name>`: `plugin.json` (the manifest), `about.json` (author, licence,
+   whom to credit) and your sources. [`sdk/plugin.hpp`](sdk/plugin.hpp) turns the C interface into one function: a request in,
+   a response out.
+3. Add `launchme_plugin(<name> …)` to `CMakeLists.txt`, build, and try the ZIP with **Settings → Plugins → Install a plugin from a ZIP**.
+4. Open a pull request.
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release
+```
+
+What gets in: a source under a free licence, no bundled files that belong to someone else, credit for the projects it uses, and
+no links to games, keys or firmware.
+
+## Licence
+
+GPL-3.0, except `third_party/` (see the notices beside each part). What a plugin downloads belongs to its authors.
