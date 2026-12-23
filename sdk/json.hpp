@@ -2,9 +2,9 @@
 
 #include <optional>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 namespace json {
@@ -14,7 +14,7 @@ struct Value {
     double numeric = 0;
     std::string text;
     std::vector<Value> elements;
-    std::unordered_map<std::string, Value> properties;
+    std::map<std::string, Value> properties; // Not unordered_map: GCC 11 refuses one of an unfinished type.
 
     const Value* get(std::string_view name) const;
     std::string stringOr(std::string fallback = {}) const;

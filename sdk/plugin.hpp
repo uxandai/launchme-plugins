@@ -2,6 +2,9 @@
 // What every plugin in this repository starts from: the C ABI wrapped around one function that takes a request and
 // returns a response, both JSON (docs/plugins/API.md in launchme's repository). Header only, beside json.cpp.
 #include "json.hpp"
+#ifndef LAUNCHME_PLUGIN_EXPORTS
+#define LAUNCHME_PLUGIN_EXPORTS // Visual C++ wants the declaration exported too, not only the definition.
+#endif
 #include "launchme_plugin.h"
 
 #include <cstdint>
