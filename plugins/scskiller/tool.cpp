@@ -17,8 +17,8 @@ namespace fs = std::filesystem;
 namespace scskiller::tool {
 namespace {
 fs::path folder;
-fs::path log(Job job) { return folder / (job == Job::scan ? "scan.txt" : "compile.txt"); }
-size_t slot(Job job) { return job == Job::scan ? 0 : 1; }
+fs::path log(Job job) { return folder / (job == Job::scan ? "scan.txt" : job == Job::status ? "status.txt" : "compile.txt"); }
+size_t slot(Job job) { return static_cast<size_t>(job); }
 #ifdef _WIN32
 struct Handle {
     HANDLE value = nullptr;
@@ -29,7 +29,7 @@ struct Handle {
     ~Handle() { if (value) CloseHandle(value); }
     explicit operator bool() const { return value != nullptr; }
 };
-std::array<Handle, 2> processes;
+std::array<Handle, 3> processes;
 fs::path pidFile() { return folder / "compile.pid"; }
 
 fs::path program() {
@@ -64,7 +64,8 @@ bool start(Job job, const std::string& id, bool gentle) {
     const auto exe = program();
     std::wstring line = L"\"" + exe.wstring() + L"\" ";
     if (job == Job::scan) line += L"scan";
-    else line += L"compile \"" + std::wstring(id.begin(), id.end()) + L"\"" + (gentle ? L" --idle" : L"");
+    else if (job == Job::status) line += L"status \"" + std::wstring(id.begin(), id.end()) + L"\"";
+    else line += L"compile " + (id.empty() ? std::wstring(L"--all-ready") : L"\"" + std::wstring(id.begin(), id.end()) + L"\"") + (gentle ? L" --idle" : L"");
 
     SECURITY_ATTRIBUTES inherit{sizeof(inherit), nullptr, TRUE};
     const Handle out(CreateFileW(log(job).c_str(), GENERIC_WRITE, FILE_SHARE_READ, &inherit, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));

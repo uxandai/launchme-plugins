@@ -64,6 +64,47 @@ Scan readScan(std::string_view text) {
     return out;
 }
 
+std::optional<Details> readDetails(std::string_view text, std::string_view id) {
+    if (id.empty() || text.find("(" + std::string(id) + ", ") == std::string_view::npos) return std::nullopt;
+    Details out;
+    bool any = false;
+    const auto until = [](std::string_view value, std::string_view end) { return std::string(trim(value.substr(0, value.find(end)))); };
+    const auto between = [&](std::string_view value, std::string_view from, std::string_view end) {
+        const auto at = value.find(from);
+        return at == std::string_view::npos ? std::string{} : until(value.substr(at + from.size()), end);
+    };
+    const auto count = [](std::string_view value, std::string_view after) { // The number right before these words.
+        const auto end = value.find(after);
+        if (end == std::string_view::npos) return std::string{};
+        auto from = end;
+        while (from > 0 && digit(value[from - 1])) --from;
+        return std::string(value.substr(from, end - from));
+    };
+    lines(text, [&](std::string_view line) { // Two spaces, a label ten wide, a space, the value.
+        if (!line.starts_with("  ") || line.size() < 14 || line[12] != ' ') return;
+        const auto label = trim(line.substr(2, 10)), value = trim(line.substr(13));
+        if (label == "covered") {
+            any = true;
+            if (const auto percent = count(value, "%"); !percent.empty() && value.starts_with(percent)) out.covered = std::min(100, std::atoi(percent.c_str()));
+            if (out.api = between(value, " for ", ","); out.api == "-") out.api.clear();
+        }
+        if (value.empty() || value.front() == '-') return;
+        if (label == "shaders") out.shaders = value;
+        else if (label == "estimate") { out.estimate = until(value, " of cache"); if (out.time = between(value, " of cache, ", ","); out.time == "-") out.time.clear(); }
+        else if (label == "warmed" && value != "never") {
+            out.warmed = until(value, " for driver ");
+            out.driver = between(value, " for driver ", " in ");
+            if (out.took = between(value, " in ", ","); out.took == "-") out.took.clear();
+        } else if (label == "cache") { if (value.find(" on disk") != std::string_view::npos) out.cache = until(value, " on disk"); }
+        else if (label == "last play") {
+            out.played = until(value, ", ");
+            out.pipelines = count(value, " pipelines:"); out.hits = count(value, " cache hits"); out.compiles = count(value, " compiles (worst ");
+            out.worst = between(value, "(worst ", " ms");
+        }
+    });
+    return any ? std::optional(std::move(out)) : std::nullopt;
+}
+
 std::optional<Progress> readProgress(std::string_view text) {
     std::optional<Progress> out;
     lines(text, [&](std::string_view line) {
@@ -103,6 +144,14 @@ const Game* match(const std::vector<Game>& games, std::string_view key, std::str
         for (const auto& game : games)
             if (plain(game.name) == wanted) { if (found) return nullptr; found = &game; } // Two of that name: neither.
     return found;
+}
+
+std::string cacheSize(const Game& game) {
+    constexpr std::string_view mark = "[cache ";
+    const auto from = game.labels.find(mark);
+    if (from == std::string::npos) return {};
+    const auto end = game.labels.find(']', from);
+    return end == std::string::npos ? std::string{} : std::string(trim(std::string_view(game.labels).substr(from + mark.size(), end - from - mark.size())));
 }
 
 bool safeId(std::string_view id) {

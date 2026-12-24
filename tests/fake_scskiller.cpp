@@ -13,6 +13,10 @@ int main(int count, char** words) {
         std::printf("GPU: Test card, driver 1.0 (Test)\r\nReady               steam:1                  One  - ready\r\n");
         return 0;
     }
+    if (count > 2 && !std::strcmp(words[1], "status")) {
+        std::printf("One (%s, Steam)\r\n  shaders    12\r\n  covered    87%% for DirectX 12\r\n", words[2]);
+        return 0;
+    }
     if (count < 3 || std::strcmp(words[1], "compile")) { std::fprintf(stderr, "error: unknown command\r\n"); return 1; }
     SetConsoleCtrlHandler(control, TRUE);
     for (int i = 0; i < 600; ++i) {

@@ -7,7 +7,7 @@
   "entry": "scskiller@LIBRARY@",
   "iconText": "SC",
   "thumbnail": "thumbnail.jpg",
-  "tags": ["integration", "context", "screen"],
+  "tags": ["integration", "context", "screen", "widget"],
   "library": true,
   "name": "SCSKiller",
   "description": {"pl": "Kompiluje shadery przed grą, żeby mniej przycinała. Działa z programem SCSKiller, który instalujesz osobno. Tylko Windows.",
@@ -17,6 +17,8 @@
   ],
   "contributions": [
     {"id": "game", "kind": "context", "title": {"pl": "Shadery (SCSKiller)", "en": "Shaders (SCSKiller)"}, "command": "game"},
-    {"id": "board", "kind": "page", "title": {"pl": "Shadery gier", "en": "Game shaders"}, "command": "board"}
+    {"id": "board", "kind": "page", "title": {"pl": "Prekompilacja shaderów", "en": "Shader precompilation"}, "command": "board"},
+    {"id": "now", "kind": "widget", "activeGame": true, "title": {"pl": "Shadery", "en": "Shaders"}, "text": {"pl": "Otwórz, żeby sprawdzić gry", "en": "Open to check the games"}, "command": "game"},
+    {"id": "states", "kind": "badges", "command": "states"}
   ]
 }

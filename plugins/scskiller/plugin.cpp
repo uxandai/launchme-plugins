@@ -7,6 +7,9 @@
 
 #include <algorithm>
 #include <array>
+#include <fstream>
+#include <map>
+#include <sstream>
 #include <utility>
 
 using namespace plugin;
@@ -20,20 +23,51 @@ struct {
     Scan scan;
     bool scanning = false; // The scan's file is being written: `scan` is the one before.
     bool scanned = false;  // Asked at least once since launchme started, or there was a file.
+    bool news = false;     // A new scan was read: the badges are asked for again with the next answer.
     bool compiled = false; // A compile was started here: ask about the games again when it ends.
     std::string key, name; // The game on the page.
     bool board = false;    // It was opened from the list, where Back returns.
+    std::string asked;     // Whose details are being read, or were.
+    std::optional<Details> details;
+    std::map<std::string, int> covered; // How much of a compiled game is in the cache, as last read; kept in a file.
+    std::filesystem::path folder;
 } state;
 
+bool one(std::string_view what, std::initializer_list<std::string_view> list) { return std::find(list.begin(), list.end(), what) != list.end(); }
 std::string say(const Request& r, const char* polish, const char* english) { return r.polish ? polish : english; }
 
 void readBack() {
     if (tool::running(Job::scan)) { state.scanning = true; return; }
     if (state.scanning || !state.scanned) {
         auto found = readScan(tool::output(Job::scan));
-        if (!found.games.empty() || !found.gpu.empty()) { state.scan = std::move(found); state.scanned = true; }
+        if (!found.games.empty() || !found.gpu.empty()) { state.news = state.news || state.scan.games != found.games; state.asked.clear(); state.scan = std::move(found); state.scanned = true; }
         state.scanning = false;
     }
+}
+void keepCovered() {
+    std::ofstream out(state.folder / "covered.txt", std::ios::trunc);
+    for (const auto& [id, percent] : state.covered) out << id << ' ' << percent << '\n';
+}
+void loadCovered() {
+    std::ifstream in(state.folder / "covered.txt");
+    for (std::string id; in >> id;) { int percent = 0; if (!(in >> percent)) break; if (safeId(id) && percent >= 0 && percent <= 100) state.covered[id] = percent; }
+}
+// The details of the game on the page: asked for once, and again after a new scan.
+bool reading(const Game& game) {
+    if (tool::running(Job::status)) return true;
+    if (state.asked != game.id) {
+        if (!safeId(game.id) || !tool::start(Job::status, game.id)) return false;
+        state.asked = game.id; state.details.reset();
+        return true;
+    }
+    if (state.details) return false;
+    state.details = readDetails(tool::output(Job::status), game.id);
+    if (!state.details) { state.details = Details{}; return false; } // It would say the same again.
+    const auto before = state.covered;
+    if (state.details->covered >= 0 && one(game.status, {"Warmed", "Stale"})) state.covered[game.id] = state.details->covered;
+    else state.covered.erase(game.id);
+    if (state.covered != before) { keepCovered(); state.news = true; }
+    return false;
 }
 void scan() { if (!tool::running(Job::compile) && tool::start(Job::scan)) { state.scanning = true; state.scanned = true; } }
 // What has ended since the last look, and the first question.
@@ -68,7 +102,6 @@ std::string stage(const Request& r, const Progress& now) {
         Words{"Done", "Gotowe", "Done"}, Words{"Failed", "Nie udało się", "Failed"}, Words{"Stopped", "Zatrzymane", "Stopped"}};
     return words(r, now.stage, table);
 }
-bool one(std::string_view what, std::initializer_list<std::string_view> list) { return std::find(list.begin(), list.end(), what) != list.end(); }
 
 std::string nameOf(std::string_view id) {
     for (const auto& game : state.scan.games) if (game.id == id) return game.name;
@@ -95,33 +128,46 @@ void working(const Request& r, Page& page) {
 }
 
 json::Value games(const Request& r) {
-    Page page(say(r, "Shadery gier", "Game shaders"));
+    Page page(say(r, "Prekompilacja shaderów", "Shader precompilation"));
     if (!tool::installed()) { missing(r, page); return page.response(); }
     follow();
     if (tool::running(Job::compile)) { working(r, page); page.value.properties["refresh"] = json::number(2); return page.response(); }
     if (state.scanning) page.value.properties["refresh"] = json::number(2);
     if (!state.scan.gpu.empty()) page.value.properties["status"] = json::string(state.scan.gpu);
 
-    std::vector<std::pair<const json::Value*, const Game*>> known; // The library's games SCSKiller knows too.
+    std::vector<std::pair<const json::Value*, const Game*>> known; // The library's games SCSKiller can do something for.
+    size_t installed = 0;
     for (const auto& game : field(r.params, "library").elements)
-        if (flag(game, "installed")) if (const auto* found = match(state.scan.games, text(game, "key"), text(game, "name"))) known.emplace_back(&game, found);
+        if (flag(game, "installed")) {
+            ++installed;
+            if (const auto* found = match(state.scan.games, text(game, "key"), text(game, "name")); found && found->status != "Unsupported") known.emplace_back(&game, found);
+        }
+    if (!known.empty()) {
+        const auto waiting = std::count_if(state.scan.games.begin(), state.scan.games.end(), [](const Game& game) { return one(game.status, {"Ready", "Stale"}); });
+        page.section({});
+        page.row(say(r, "Obsługiwane: ", "Supported: ") + std::to_string(known.size()) + say(r, " z ", " of ") + std::to_string(installed),
+                 say(r, "Tyle zainstalowanych gier z tej biblioteki zna SCSKiller", "That many of this library's installed games SCSKiller can work with"));
+        if (waiting) page.command(say(r, "Skompiluj wszystkie gotowe", "Compile all that are ready") + " (" + std::to_string(waiting) + ")",
+                                  say(r, "Jedna po drugiej, także te spoza tej biblioteki. Może potrwać kilka godzin; możesz to zatrzymać.",
+                                         "One after another, also those outside this library. It may take hours; you can stop it."), "all", !state.scanning);
+    }
     const auto list = [&](std::string title, auto wanted) {
         bool any = false;
         for (const auto& [game, found] : known) {
             if (!wanted(found->status)) continue;
             if (!std::exchange(any, true)) page.section(title);
-            auto& item = page.row(text(*game, "name"), status(r, *found));
+            const auto percent = state.covered.find(found->id);
+            const auto size = cacheSize(*found);
+            auto& item = page.row(text(*game, "name"), status(r, *found) + (percent == state.covered.end() ? "" : "  ·  " + std::to_string(percent->second) + "%") + (size.empty() ? "" : "  ·  " + size));
             item.properties["gameKey"] = json::string(text(*game, "key"));
             item.properties["command"] = json::string("open");
         }
     };
     const auto ready = [](const std::string& s) { return one(s, {"Ready", "Stale"}); };
     const auto done = [](const std::string& s) { return s == "Warmed"; };
-    const auto no = [](const std::string& s) { return s == "Unsupported"; };
     list(say(r, "Warto skompilować", "Worth compiling"), ready);
     list(say(r, "Skompilowane", "Compiled"), done);
-    list(say(r, "Wymagają czegoś jeszcze", "Something else is needed first"), [&](const std::string& s) { return !ready(s) && !done(s) && !no(s); });
-    list(say(r, "Nieobsługiwane", "Not supported"), no);
+    list(say(r, "Wymagają czegoś jeszcze", "Something else is needed first"), [&](const std::string& s) { return !ready(s) && !done(s); });
 
     page.section(known.empty() ? say(r, "Gry", "Games") : std::string{});
     if (state.scanning) page.row(say(r, "Sprawdzam gry…", "Checking the games…"), say(r, "Za pierwszym razem może to potrwać kilka minut", "The first time it may take a few minutes"));
@@ -130,6 +176,24 @@ json::Value games(const Request& r) {
         page.command(say(r, "Sprawdź ponownie", "Check again"), {}, "scan");
     }
     return page.response();
+}
+
+// What `status` said, in rows; what it did not say is left out.
+void facts(const Request& r, Page& page, const Details& d, bool done) {
+    const auto join = [](std::initializer_list<std::string> parts) { std::string out; for (const auto& part : parts) if (!part.empty()) out += (out.empty() ? "" : "  ·  ") + part; return out; };
+    if (d.covered >= 0) {
+        const auto percent = std::to_string(d.covered) + "%";
+        page.row(done ? say(r, "Pokrycie: ", "Covered: ") + percent : say(r, "Kompilacja obejmie ", "A compile will cover ") + percent,
+                 join({done ? say(r, "Tyle znanych shaderów tej gry czeka gotowych w pamięci sterownika", "That much of the game's known shaders waits ready in the driver's cache") : std::string{}, d.api}));
+    }
+    if (!d.shaders.empty()) page.row(say(r, "Shadery w grze: ", "Shaders in the game: ") + d.shaders);
+    if (done && !d.warmed.empty()) page.row(say(r, "Ostatnia kompilacja: ", "Last compiled: ") + d.warmed,
+        join({d.took.empty() ? std::string{} : say(r, "Trwała ", "Took ") + d.took, d.driver.empty() ? std::string{} : say(r, "sterownik ", "driver ") + d.driver, d.cache.empty() ? std::string{} : say(r, "zajmuje ", "takes up ") + d.cache}));
+    else if (!d.estimate.empty()) page.row(say(r, "Zajmie około ", "Will take about ") + d.estimate, d.time.empty() ? std::string{} : say(r, "Szacowany czas: ", "Estimated time: ") + d.time);
+    if (!d.played.empty() && !d.hits.empty()) page.row(say(r, "Ostatnia gra: ", "Last play: ") + d.played,
+        join({say(r, "gotowe z pamięci: ", "ready from the cache: ") + d.hits + (d.pipelines.empty() ? "" : say(r, " z ", " of ") + d.pipelines),
+              d.compiles.empty() ? std::string{} : say(r, "kompilowane w trakcie: ", "compiled while playing: ") + d.compiles,
+              d.worst.empty() ? std::string{} : say(r, "najdłużej ", "the longest ") + d.worst + " ms"}));
 }
 
 json::Value game(const Request& r) {
@@ -160,6 +224,11 @@ json::Value game(const Request& r) {
     else if (!ended && !error.empty() && tool::exitCode(Job::compile).value_or(0) != 0) page.row(say(r, "Kompilacja się nie udała", "The compiling failed"), error);
 
     page.row(status(r, *found), state.scanning ? say(r, "Sprawdzam ponownie…", "Checking again…") : found->reason);
+    if (found->status != "Unsupported" && !state.scanning) {
+        const bool done = one(found->status, {"Warmed", "Stale"});
+        if (reading(*found)) { page.row(say(r, "Czytam szczegóły…", "Reading the details…")); page.value.properties["refresh"] = json::number(2); }
+        else if (state.details) facts(r, page, *state.details, done);
+    }
     if (one(found->status, {"NeedsRecording", "NeedsOfflineSession", "NeedsSteamStart"}))
         page.row(say(r, "Zrób to w oknie SCSKillera", "Do it in SCSKiller's window"),
                  say(r, "Nagrywanie dokłada plik do folderu gry, dlatego launchme tego nie robi", "A recording adds a file to the game's folder, so launchme does not do it"));
@@ -187,6 +256,12 @@ json::Value compile(const Request& r) {
     state.compiled = true;
     return game(r);
 }
+json::Value all(const Request& r) {
+    if (tool::running(Job::compile) || tool::running(Job::scan)) return message(say(r, "SCSKiller jest teraz zajęty", "SCSKiller is busy now"));
+    if (!tool::start(Job::compile, {}, flag(r.settings, "gentle"))) return message(say(r, "Nie udało się uruchomić SCSKillera", "SCSKiller could not be started"));
+    state.compiled = true;
+    return games(r);
+}
 json::Value stop(const Request& r) {
     const bool asked = tool::stop();
     auto out = shown(r);
@@ -195,13 +270,75 @@ json::Value stop(const Request& r) {
     return out;
 }
 
+// Asked quietly: how each game stands, from the last scan. It never starts one: that is the player's to do.
+json::Value badges(const Request& r) {
+    readBack();
+    state.news = false;
+    auto out = json::object();
+    auto& all = out.properties["badges"] = json::array();
+    if (!tool::installed()) return out;
+    for (const auto& game : field(r.params, "library").elements) {
+        const auto* found = flag(game, "installed") ? match(state.scan.games, text(game, "key"), text(game, "name")) : nullptr;
+        if (!found || !one(found->status, {"Warmed", "Stale", "Ready"})) continue;
+        const bool done = found->status == "Warmed", old = found->status == "Stale";
+        const auto percent = state.covered.find(found->id);
+        auto badge = json::object();
+        badge.properties["gameKey"] = json::string(text(game, "key"));
+        badge.properties["label"] = json::string(done && percent != state.covered.end() ? say(r, "Shadery: ", "Shaders: ") + std::to_string(percent->second) + "%" : done ? say(r, "Shadery gotowe", "Shaders ready") : old ? say(r, "Shadery do odświeżenia", "Shaders out of date")
+                                                                                                    : say(r, "Shadery do kompilacji", "Shaders to compile"));
+        badge.properties["icon"] = json::string(done ? "check" : "clock");
+        badge.properties["installed"] = json::boolean(true); // Nothing to tell about: no line, no notification.
+        all.elements.push_back(std::move(badge));
+    }
+    return out;
+}
+
+// The tile beside the game: the compile that goes on, else how this game's shaders stand and how much of them is kept.
+json::Value widget(const Request& r) {
+    auto out = json::object();
+    auto& words = out.properties["text"];
+    if (!tool::installed()) { words = json::string(say(r, "Potrzebny jest SCSKiller", "SCSKiller is needed")); return out; }
+    readBack();
+    if (tool::running(Job::compile)) {
+        const auto now = readProgress(tool::output(Job::compile));
+        words = json::string(!now ? say(r, "Kompilacja shaderów", "Compiling shaders")
+                                  : nameOf(now->id) + "  ·  " + stage(r, *now) + (now->percent >= 0 ? "  ·  " + std::to_string(now->percent) + "%" : ""));
+        return out;
+    }
+    const auto& game = field(r.params, "game");
+    if (const auto key = text(game, "key"); !key.empty()) {
+        const auto* found = match(state.scan.games, key, text(game, "name"));
+        const auto size = found ? cacheSize(*found) : std::string{};
+        const auto percent = found && found->status == "Warmed" ? state.covered.find(found->id) : state.covered.end();
+        words = json::string(!found ? say(r, "SCSKiller nie zna tej gry", "SCSKiller does not know this game") : status(r, *found) + (percent == state.covered.end() ? "" : "  ·  " + std::to_string(percent->second) + "%") + (size.empty() ? "" : "  ·  " + size));
+        return out;
+    }
+    const auto count = [&](std::string_view what) { return std::to_string(std::count_if(state.scan.games.begin(), state.scan.games.end(), [&](const Game& g) { return g.status == what; })); };
+    words = json::string(state.scan.games.empty() ? say(r, "Otwórz, żeby sprawdzić gry", "Open to check the games")
+        : say(r, "Gotowe: ", "Ready: ") + count("Warmed") + say(r, "  ·  do kompilacji: ", "  ·  to compile: ") + count("Ready"));
+    return out;
+}
+
+json::Value command(const Request& r);
 json::Value handle(const Request& r) {
-    if (r.method == "activate") { state = {}; tool::open(path(text(r.params, "dataDirectory"))); return json::object(); }
+    if (r.method == "activate") {
+        state = {}; state.folder = path(text(r.params, "dataDirectory"));
+        tool::open(state.folder); loadCovered();
+        return json::object();
+    }
     if (r.method == "deactivate") { tool::close(); state = {}; return json::object(); }
+    if (r.method == "widget") return widget(r);
     if (r.method != "command") return json::object();
-    if (r.command == "game") { pick(r, false); return game(r); }
+    if (r.command == "states") return badges(r);
+    auto out = command(r);
+    if (std::exchange(state.news, false)) out.properties["changed"] = json::boolean(true);
+    return out;
+}
+json::Value command(const Request& r) {
+    if (r.command == "game") { pick(r, false); return shown(r); } // The tile without a game: the list.
     if (r.command == "open") { pick(r, true); return shown(r); }
     if (r.command == "compile") return compile(r);
+    if (r.command == "all") return all(r);
     if (r.command == "stop") return stop(r);
     if (r.command == "scan") { readBack(); scan(); return shown(r); }
     // "board" opens the list; its refresh keeps the game opened from it. "list" is Back.

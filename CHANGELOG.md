@@ -9,13 +9,15 @@ For launchme 1.2.4.
 ### Backlog 1.0.0, new
 
 - Five lists: want to play, playing, on hold, finished, dropped. Choose one in a game's menu.
-- They have their own place in the library, apart from your collections, each with its icon. The game's page has a badge with the same one.
+- They have their own place in the library, apart from your collections, each with its icon. The game's page has a button with the same one: press it to change the list.
 - A game you start moves to "Playing" by itself (can be switched off).
 - "Pick one for me" draws a game that waits, an installed one first.
 
 ### SCSKiller 1.0.0, new
 
-- Windows only. Finds the games [SCSKiller](https://github.com/BlueHeisenberg/SCSKiller) knows, says which are worth compiling, compiles and shows the progress.
+- Windows only. Works with [SCSKiller](https://github.com/BlueHeisenberg/SCSKiller), which you install yourself.
+- Shader precompilation: which of your installed games are supported, which are worth compiling, one game or all that are ready, with the progress.
+- A game's coverage in percent, its shaders, cache, last compile and last play. The percentage is on the game's page and in a widget, also over the running game.
 - Goes on when you leave the page or launchme; Stop lets it finish what it has started.
 
 ### Balatro on two screens, new

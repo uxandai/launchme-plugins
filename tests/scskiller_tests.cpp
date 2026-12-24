@@ -35,6 +35,23 @@ int main() {
     auto twins = scan.games; twins[1].name = twins[2].name;
     check(!match(twins, "x:1", "Game: The Sequel"), "two of one name");
 
+    check(cacheSize(scan.games[0]) == "1.2 GB" && cacheSize(scan.games[1]).empty(), "the size of the cache");
+    // As Program.cs writes it at 1.4.11, a compiled and played game.
+    const std::string status = "FINAL FANTASY VII REBIRTH (steam:2909400, Steam)\r\n"
+        "  install    D:\\Games\\FF7R\r\n  runs as    not seen yet, warms stage ff7.exe\r\n  shaders    52311\r\n"
+        "  estimate   1.2 GB of cache, 0:12:33\r\n  careful    - (AMD only)\r\n"
+        "  warmed     2026-12-24 12:00 for driver 621.01 in 0:10:05, 3 failed\r\n"
+        "  covered    87% for DirectX 12, 1,204 of those not compiled\r\n"
+        "  cache      1.4 GB on disk, 0.9 GB in use (driver-cache files its warms or the game had open)\r\n"
+        "  last play  1:02:03, 5000 pipelines: 20 from the game's library, 4900 cache hits, 80 compiles (worst 41.5 ms), 7 compiles while the game started or loaded\r\n";
+    const auto d = readDetails(status, "steam:2909400");
+    check(d && d->covered == 87 && d->api == "DirectX 12" && d->shaders == "52311" && d->estimate == "1.2 GB" && d->time == "0:12:33", "a game's details");
+    check(d && d->warmed == "2026-12-24 12:00" && d->driver == "621.01" && d->took == "0:10:05" && d->cache == "1.4 GB", "its last compile");
+    check(d && d->played == "1:02:03" && d->pipelines == "5000" && d->hits == "4900" && d->compiles == "80" && d->worst == "41.5", "its last play");
+    const auto fresh = readDetails("One (steam:1, Steam)\n  shaders    -\n  estimate   - of cache, -\n  warmed     never\n  covered    - for -\n  cache      -\n  last play  -\n", "steam:1");
+    check(fresh && fresh->covered == -1 && fresh->api.empty() && fresh->shaders.empty() && fresh->estimate.empty() && fresh->warmed.empty() && fresh->cache.empty() && fresh->played.empty(), "a game it knows little of");
+    check(!readDetails(status, "steam:1") && !readDetails("error: no game matches 'a'\n", "steam:1"), "another game's details");
+
     const auto now = readProgress("GPU\n14:05:59 steam:1 Indexing 3/20 packages\n14:06:02 steam:1 Warming 1200/5000 (0 failed) 80/s\nstopping (in-flight compiles finish)...\n");
     check(now && now->id == "steam:1" && now->stage == "Warming" && now->percent == 24 && now->detail == "1200/5000 (0 failed) 80/s", "progress");
     const auto plan = readProgress("14:06:02 steam:1 Planning 50.0% 5/10 reading");

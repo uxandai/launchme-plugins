@@ -7,12 +7,12 @@
 #include <string>
 
 namespace scskiller::tool {
-enum class Job { scan, compile };
+enum class Job { scan, compile, status };
 void open(const std::filesystem::path& folder); // The plugin's own.
 void close();
 bool installed();
 bool running(Job job);
-bool start(Job job, const std::string& id = {}, bool gentle = false); // compile: the game's id, checked with safeId.
+bool start(Job job, const std::string& id = {}, bool gentle = false); // The game's id, checked with safeId; a compile without one: every game that is ready.
 bool stop();                                                          // As Ctrl+C: what is being compiled is finished first.
 std::string output(Job job);                                          // Both streams, the last 256 KiB; empty: never run.
 std::optional<int> exitCode(Job job);                                 // Only when this launchme started it.
