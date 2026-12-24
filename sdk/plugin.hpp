@@ -81,8 +81,10 @@ struct Page {
         items.push_back(std::move(item));
         return items.back();
     }
-    void command(std::string title, std::string subtitle, std::string command, bool enabled = true) {
+    // `icon` (SDK 4): "play", "check"… (docs/plugins/API.md of launchme, "Icons"); an older launchme leaves it out.
+    void command(std::string title, std::string subtitle, std::string command, bool enabled = true, std::string icon = {}) {
         auto& item = row(std::move(title), std::move(subtitle));
+        if (!icon.empty()) item.properties["icon"] = json::string(std::move(icon));
         item.properties["command"] = json::string(std::move(command));
         if (!enabled) item.properties["enabled"] = json::boolean(false);
     }

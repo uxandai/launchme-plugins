@@ -50,7 +50,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" packages/*.zip --title "$GITHUB_REF_NAME" --notes "Packages of the plugins. launchme installs them from Settings → Plugins."
+          python3 tools/notes.py "$GITHUB_REF_NAME" > notes.md
+          gh release create "$GITHUB_REF_NAME" packages/*.zip --title "$GITHUB_REF_NAME" --notes-file notes.md
           (cd mods && zip -qr ../balatro-second-screen.zip balatro-second-screen -x '*/test/*')
           gh release upload "$GITHUB_REF_NAME" balatro-second-screen.zip
           python3 tools/catalogue.py packages "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"

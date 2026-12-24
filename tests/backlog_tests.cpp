@@ -45,12 +45,12 @@ int main() {
     check(ask(start) == "{}", "activate");
     check(has(command("board"), "Nothing here yet"), "an empty board says what to do");
     const std::string game = R"(,"game":{"key":"steam:620","name":"Portal 2"})";
-    check(has(command("state", game), "\"set.want\""), "the choice for a game");
+    check(has(command("state", game), "\"set.want\"") && has(command("state", game), "\"icon\":\"trash\"") == false && has(command("state", game), "\"icon\":\"play\""), "the choice for a game");
     const auto set = command("set.want", game);
     check(has(set, "\"changed\":true") && has(set, "\"close\":true") && has(set, "Want to play"), "a choice is kept and closes");
     ask(R"({"method":"deactivate","params":{}})"); ask(start);
     auto answer = command("lists", R"(,"library":[{"key":"steam:620","name":"Portal 2","installed":true}])");
-    check(has(answer, "\"label\":\"Want to play\"") && has(answer, "\"games\":[\"steam:620\"]") && has(answer, "\"id\":\"want\""), "the badge and the collection, after a restart");
+    check(has(answer, "\"label\":\"Backlog: Want to play\"") && has(answer, "\"icon\":\"bookmark\"") && has(answer, "\"games\":[\"steam:620\"]") && has(answer, "\"id\":\"want\""), "the badge and the collection, after a restart");
     answer = command("lists", R"(,"library":[{"key":"steam:620","name":"Portal 2","lastPlayed":4102444800}])");
     check(has(answer, "\"id\":\"playing\"") && !has(answer, "\"id\":\"want\""), "a started game moves");
     check(has(command("board"), "Portal 2") && has(command("put.none", game), "Nothing here yet"), "off the lists, from the board");

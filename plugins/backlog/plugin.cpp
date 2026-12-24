@@ -74,9 +74,9 @@ json::Value choice(const Request& r, bool board) {
         const auto state = static_cast<State>(i);
         const bool here = found != kept.games.end() && found->second.state == state;
         page.command(name(state, r.polish), here ? say(r, "Teraz tutaj, ", "Here now, ") + since(r, found->second.since) : std::string{},
-                     std::string(board ? "put." : "set.") + state_ids[static_cast<size_t>(i)]);
+                     std::string(board ? "put." : "set.") + state_ids[static_cast<size_t>(i)], true, state_icons[static_cast<size_t>(i)]);
     }
-    if (found != kept.games.end()) page.command(say(r, "Usuń z backlogu", "Take it off the lists"), {}, board ? "put.none" : "set.none");
+    if (found != kept.games.end()) page.command(say(r, "Usuń z backlogu", "Take it off the lists"), {}, board ? "put.none" : "set.none", true, "trash");
     return page.response();
 }
 
@@ -154,7 +154,8 @@ json::Value lists(const Request& r) {
     for (const auto& [key, entry] : kept.games) {
         auto one = json::object();
         one.properties["gameKey"] = json::string(key);
-        one.properties["label"] = json::string(name(entry.state, r.polish));
+        one.properties["label"] = json::string(std::string("Backlog: ") + name(entry.state, r.polish));
+        one.properties["icon"] = json::string(state_icons[static_cast<size_t>(entry.state)]);
         one.properties["installed"] = json::boolean(true); // Nothing to tell about: no line, no notification.
         badges.elements.push_back(std::move(one));
     }
@@ -164,6 +165,7 @@ json::Value lists(const Request& r) {
             auto one = json::object();
             one.properties["id"] = json::string(state_ids[static_cast<size_t>(state)]);
             one.properties["title"] = json::string(name(state, r.polish));
+            one.properties["icon"] = json::string(state_icons[static_cast<size_t>(state)]);
             auto& keys = one.properties["games"] = json::array();
             for (const auto* game : listed(kept.games, state)) keys.elements.push_back(json::string(game->first));
             if (!keys.elements.empty()) collections.elements.push_back(std::move(one));

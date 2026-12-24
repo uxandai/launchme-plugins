@@ -14,6 +14,7 @@ namespace backlog {
 enum class State { want, playing, paused, done, dropped };
 inline constexpr int state_count = 5;
 inline constexpr std::array<const char*, state_count> state_ids{"want", "playing", "paused", "done", "dropped"}; // Kept in the file: never rename.
+inline constexpr std::array<const char*, state_count> state_icons{"bookmark", "play", "pause", "check", "cross"}; // SDK 4's names.
 const char* name(State state, bool polish);
 std::optional<State> stateOf(std::string_view id);
 
