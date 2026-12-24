@@ -2,7 +2,7 @@
 
 Extras for [launchme](https://github.com/uxandai/launchme): translations, a backlog, shaders compiled ahead, a phone as a second screen.
 Everything around plugins lives in this one repository: the plugins, the mods for games, the catalogue launchme installs from, and the
-SDK's helpers for writing your own.
+SDK's helpers. Plugins by others can stay in their own repositories and still be in the catalogue: [how to add yours](CONTRIBUTING.md).
 
 | | What it does | Systems | launchme |
 | --- | --- | --- | --- |
@@ -24,42 +24,27 @@ A mod is not in that shop: download it from [Releases](https://github.com/uxanda
 
 A plugin is a native library which runs inside launchme with your rights. It is **not** a sandbox, so this is what we do about it:
 
-- the source of every plugin in the catalogue is here, and [GitHub Actions](.github/workflows/build.yml) builds the packages from it,
+- the source of every plugin in the catalogue is here, or in its author's repository at a commit written down here, and
+  [GitHub Actions](.github/workflows/build.yml) builds the packages from it,
+- a person reads a plugin before it gets in, and again before each update,
 - [`catalogue.json`](catalogue.json) holds the SHA-256 of each package, and launchme opens a package only when it agrees,
 - a plugin's page in launchme says which sites it connects to and whose work it uses.
 
 A ZIP from anywhere else is as trustworthy as whoever gave it to you.
 
-## Write your own
+## Add your own
 
 A plugin is one function: a request in, an answer out, both JSON. launchme draws the interface, so yours looks at home in both modes, with
 a pad and with a mouse. It may add a line to a game's menu, a page, a widget, badges, whole lists of games, achievements and more.
 
-1. Read the [guide](https://github.com/uxandai/launchme/blob/main/docs/plugins/README.md) and the
-   [messages](https://github.com/uxandai/launchme/blob/main/docs/plugins/API.md). They stay beside the code that answers to them.
-2. Copy [`plugins/backlog`](plugins/backlog), the smallest complete one, as `plugins/<name>`:
+**It can stay in your own repository.** The catalogue points at it, and our workflow builds the packages:
 
-   | File | |
-   | --- | --- |
-   | `plugin.json` | the manifest: id, version, SDK, what it adds and where. Descriptions up to 160 characters |
-   | `about.json` | for the shop: author, licence, languages, whom to credit |
-   | `thumbnail.jpg` | its picture, 16:9, 960x540, yours to give away |
-   | `README.md` | what it does, what it needs, where it keeps things |
-   | your sources | [`sdk/plugin.hpp`](sdk/plugin.hpp) has the C interface, the JSON and the pages ready |
+1. copy the [`template`](template) to a new repository and write the plugin,
+2. build and try it: `cmake -S launchme-plugins -B build -DLAUNCHME_PLUGIN_DIR=/path/to/your/plugin`,
+3. open a pull request here with one file, `plugins/<name>/source.json`: your repository and the commit.
 
-3. Add `launchme_plugin(<name> …)` to `CMakeLists.txt`, with tests, and build:
-
-   ```sh
-   cmake -B build -DCMAKE_BUILD_TYPE=Release
-   cmake --build build --config Release
-   ctest --test-dir build -C Release
-   ```
-
-4. Try `build/packages/<name>-<system>.zip` with **Settings → Plugins → Install plugin from ZIP**.
-5. Add it to *Next* in [CHANGELOG.md](CHANGELOG.md) and open a pull request.
-
-What gets in: a source under a free licence, no bundled files that belong to someone else, credit for the projects it uses, and no links to
-games, keys or firmware.
+Step by step, with what gets in: **[CONTRIBUTING.md](CONTRIBUTING.md)**. The messages of the SDK:
+[API.md](https://github.com/uxandai/launchme/blob/main/docs/plugins/API.md).
 
 ### Which SDK
 
@@ -74,11 +59,13 @@ Ask in `plugin.json` for the lowest one that has what you need; an older launchm
 ## What is where
 
 ```text
-plugins/     a folder for each plugin
+plugins/     a folder for each plugin; one with only source.json lives in its author's repository
+template/    a plugin to start from
 mods/        mods for games, which work together with launchme
 sdk/         the C header (the same as in launchme) and the C++ helpers around it
+cmake/       fetches the plugins from other repositories
 tests/       tests of the plugins, run on all three systems
-tools/       catalogue.py, which writes catalogue.json
+tools/       catalogue.py writes catalogue.json, notes.py the text of a release
 ```
 
 To publish: rename *Next* in the changelog to `packages-<n>` with the date, push it to `main`, then push a tag of the same name. The

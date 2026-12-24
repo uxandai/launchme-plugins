@@ -26,6 +26,10 @@ jobs:
           cmake --build build --config Release --parallel
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: The template builds as anybody's plugin would
+        run: |
+          cmake -B build-template -DCMAKE_BUILD_TYPE=Release -DLAUNCHME_PLUGIN_DIR=template
+          cmake --build build-template --config Release
       - uses: actions/upload-artifact@v7
         with:
           name: packages-${{ matrix.os }}
@@ -54,8 +58,9 @@ jobs:
           gh release create "$GITHUB_REF_NAME" packages/*.zip --title "$GITHUB_REF_NAME" --notes-file notes.md
           (cd mods && zip -qr ../balatro-second-screen.zip balatro-second-screen -x '*/test/*')
           gh release upload "$GITHUB_REF_NAME" balatro-second-screen.zip
+          cmake -P cmake/external.cmake
           python3 tools/catalogue.py packages "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add catalogue.json
+          git add catalogue.json plugins
           git commit -m "Catalogue: $GITHUB_REF_NAME" && git push origin main

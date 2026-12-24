@@ -27,9 +27,40 @@ else()
     set(library ".so")
 endif()
 
-# launchme_plugin(<folder> <sources>...): the library, and packages/<folder>-<system>.zip with it, its manifest and notices.
+# launchme_plugin(<folder> <sources>...): one of plugins/.
 function(launchme_plugin name)
-    list(TRANSFORM ARGN PREPEND "plugins/${name}/" REGEX "^[^/]+$")
+    launchme_plugin_at(${name} "${CMAKE_CURRENT_SOURCE_DIR}/plugins/${name}" ${ARGN})
+endfunction()
+
+# A plugin of its own repository or folder: every .cpp and .c there and in its src/. "systems" in about.json, when it is there, says
+# where it is built: ["windows-x64"].
+function(launchme_plugin_folder name folder)
+    file(READ "${folder}/about.json" about)
+    string(JSON count ERROR_VARIABLE anywhere LENGTH "${about}" systems)
+    if(NOT anywhere)
+        set(here OFF)
+        math(EXPR last "${count} - 1")
+        foreach(i RANGE ${last})
+            string(JSON one GET "${about}" systems ${i})
+            if(one STREQUAL system)
+                set(here ON)
+            endif()
+        endforeach()
+        if(NOT here)
+            message(STATUS "${name}: not for ${system}")
+            return()
+        endif()
+    endif()
+    file(GLOB sources CONFIGURE_DEPENDS "${folder}/*.cpp" "${folder}/*.c" "${folder}/src/*.cpp" "${folder}/src/*.c")
+    if(NOT sources)
+        message(FATAL_ERROR "${name}: no .cpp or .c in ${folder}")
+    endif()
+    launchme_plugin_at(${name} "${folder}" ${sources})
+endfunction()
+
+# The library, and packages/<name>-<system>.zip with it, its manifest, picture and notices.
+function(launchme_plugin_at name folder)
+    list(TRANSFORM ARGN PREPEND "${folder}/" REGEX "^[^/]+$")
     add_library(${name} MODULE ${ARGN} sdk/json.cpp)
     target_include_directories(${name} PRIVATE sdk)
     set_target_properties(${name} PROPERTIES PREFIX "" SUFFIX "${library}" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/stage/${name}")
@@ -44,13 +75,13 @@ function(launchme_plugin name)
     endif()
     set(ARCHITECTURE "${system}")
     set(LIBRARY "${library}")
-    configure_file(plugins/${name}/plugin.json "${CMAKE_CURRENT_BINARY_DIR}/manifests/${name}/plugin.json" @ONLY)
+    configure_file("${folder}/plugin.json" "${CMAKE_CURRENT_BINARY_DIR}/manifests/${name}/plugin.json" @ONLY)
     set(extra)
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/plugins/${name}/NOTICE.md")
-        set(extra "${CMAKE_CURRENT_SOURCE_DIR}/plugins/${name}/NOTICE.md")
+    if(EXISTS "${folder}/NOTICE.md")
+        set(extra "${folder}/NOTICE.md")
     endif()
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/plugins/${name}/thumbnail.jpg") # The manifest's picture.
-        list(APPEND extra "${CMAKE_CURRENT_SOURCE_DIR}/plugins/${name}/thumbnail.jpg")
+    if(EXISTS "${folder}/thumbnail.jpg") # The manifest's picture.
+        list(APPEND extra "${folder}/thumbnail.jpg")
     endif()
     add_custom_command(TARGET ${name} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/package/${name}" "${CMAKE_CURRENT_BINARY_DIR}/packages"
@@ -58,6 +89,18 @@ function(launchme_plugin name)
         COMMAND ${CMAKE_COMMAND} -E chdir "${CMAKE_CURRENT_BINARY_DIR}/package/${name}" ${CMAKE_COMMAND} -E tar cf "${CMAKE_CURRENT_BINARY_DIR}/packages/${name}-${system}.zip" --format=zip .
         VERBATIM)
 endfunction()
+
+# Your own plugin, wherever it is: cmake -B build -DLAUNCHME_PLUGIN_DIR=/path/to/it  (nothing else is built then).
+set(LAUNCHME_PLUGIN_DIR "" CACHE PATH "Build only the plugin in this folder")
+if(LAUNCHME_PLUGIN_DIR)
+    get_filename_component(folder "${LAUNCHME_PLUGIN_DIR}" ABSOLUTE)
+    file(READ "${folder}/plugin.json" manifest)
+    string(JSON id GET "${manifest}" id)
+    string(REGEX REPLACE "^.*[.]" "" name "${id}")
+    string(MAKE_C_IDENTIFIER "${name}" name)
+    launchme_plugin_folder(${name} "${folder}")
+    return()
+endif()
 
 launchme_plugin(nxtranslate plugin.cpp feed.cpp ${CMAKE_CURRENT_SOURCE_DIR}/third_party/tweetnacl/tweetnacl.c)
 launchme_plugin(backlog plugin.cpp backlog.cpp)
@@ -67,6 +110,15 @@ endif()
 if(NOT MSVC)
     set_source_files_properties(third_party/tweetnacl/tweetnacl.c PROPERTIES COMPILE_OPTIONS "-w")
 endif()
+
+# The ones in repositories of their own.
+include(cmake/external.cmake)
+file(GLOB external RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/plugins" CONFIGURE_DEPENDS "plugins/*/source.json")
+foreach(source IN LISTS external)
+    get_filename_component(name "${source}" DIRECTORY)
+    launchme_fetch_external(${name} folder)
+    launchme_plugin_folder(${name} "${folder}")
+endforeach()
 
 enable_testing()
 add_executable(nxtranslate_tests tests/nxtranslate_tests.cpp plugins/nxtranslate/plugin.cpp plugins/nxtranslate/feed.cpp sdk/json.cpp third_party/tweetnacl/tweetnacl.c)

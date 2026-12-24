@@ -1,0 +1,19 @@
+{
+  "apiVersion": 1,
+  "sdk": 4,
+  "architecture": "@ARCHITECTURE@",
+  "id": "yourname.quotes",
+  "version": "1.0.0",
+  "entry": "quotes@LIBRARY@",
+  "iconText": "QU",
+  "thumbnail": "thumbnail.jpg",
+  "tags": ["screen"],
+  "name": "Quotes",
+  "description": {"en": "A line from a game for every evening. At most 160 characters here.", "pl": "Cytat z gry na każdy wieczór. Tu najwyżej 160 znaków."},
+  "settings": [
+    {"id": "short", "type": "boolean", "default": false, "title": {"en": "Only short ones", "pl": "Tylko krótkie"}}
+  ],
+  "contributions": [
+    {"id": "page", "kind": "page", "title": {"en": "Quotes", "pl": "Cytaty"}, "command": "open"}
+  ]
+}

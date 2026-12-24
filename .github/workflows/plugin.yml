@@ -1,0 +1,44 @@
+# For plugins in repositories of their own: builds the ZIPs for the three systems. In yours, .github/workflows/build.yml:
+#
+#   on: [push]
+#   jobs:
+#     plugin:
+#       uses: uxandai/launchme-plugins/.github/workflows/plugin.yml@main
+#
+name: A plugin elsewhere
+on:
+  workflow_call:
+    inputs:
+      folder:
+        description: The folder with plugin.json, when it is not the repository's root
+        type: string
+        default: "."
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-22.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: plugin
+      - uses: actions/checkout@v7
+        with:
+          repository: uxandai/launchme-plugins
+          path: kit
+      - name: Build
+        shell: bash
+        env:
+          FOLDER: ${{ inputs.folder }}
+        run: |
+          cmake -S kit -B build -DCMAKE_BUILD_TYPE=Release "-DLAUNCHME_PLUGIN_DIR=$PWD/plugin/$FOLDER"
+          cmake --build build --config Release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plugin-${{ matrix.os }}
+          path: build/packages/*.zip
+          if-no-files-found: ignore

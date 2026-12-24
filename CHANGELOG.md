@@ -26,6 +26,10 @@ For launchme 1.2.4.
 
 - `command()` takes an icon (SDK 4). NXTranslate is the same as before.
 
+### Catalogue
+
+- Takes plugins from their authors' own repositories: [CONTRIBUTING.md](CONTRIBUTING.md), a template to start from and a workflow which builds it for the three systems.
+
 ## packages-2 (2026-12-24)
 
 For launchme 1.1.2.

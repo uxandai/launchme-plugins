@@ -6,11 +6,15 @@
 An address, a SHA-256 and a size for each system; the name, description and version come from the manifest in the ZIP,
 the author, home page and credits from plugins/<name>/about.json, the picture from plugins/<name>/ on the main branch. launchme checks the SHA-256 before it opens a package.
 A plugin which has no package in the folder keeps its earlier entry.
+
+A plugin from a repository of its own (plugins/<name>/source.json) is read from external/<name>, where cmake/external.cmake put it; its
+picture is copied to plugins/<name>/, the only place launchme takes pictures from.
 """
 import hashlib
 import json
 import pathlib
 import re
+import shutil
 import sys
 import zipfile
 
@@ -23,7 +27,17 @@ entries = {}
 if target.exists():
     entries = {entry["id"]: entry for entry in json.loads(target.read_text("utf-8"))["plugins"]}
 
+def home(name):
+    """The folder with the plugin's about.json and picture, and what source.json says (None: it lives here)."""
+    where = root / "plugins" / name / "source.json"
+    if not where.exists():
+        return root / "plugins" / name, None
+    source = json.loads(where.read_text("utf-8"))
+    return root / "external" / name / source.get("folder", ""), source
+
+
 made = {}
+owners = {}
 for package in sorted(folder.glob("*.zip")):
     match = re.fullmatch(r"([a-z0-9_]+)-((?:windows|linux|macos)-(?:x64|arm64))\.zip", package.name)
     if not match:
@@ -38,7 +52,12 @@ for package in sorted(folder.glob("*.zip")):
     if manifest["architecture"] != system:
         sys.exit(f"{package.name}: made for {manifest['architecture']}")
     # What the plugin shop shows: a picture and at most 160 characters.
-    if not picture or not (root / "plugins" / name / picture).exists():
+    place, source = home(name)
+    if source and (manifest["id"].startswith("launchme.") or picture != "thumbnail.jpg"):
+        sys.exit(f"{package.name}: an id of your own (not launchme.…), and the picture named thumbnail.jpg")
+    if owners.setdefault(manifest["id"], name) != name:
+        sys.exit(f"{package.name}: {manifest['id']} is already plugins/{owners[manifest['id']]}")
+    if not picture or not (place / picture).exists():
         sys.exit(f"{package.name}: a plugin needs a thumbnail (16:9, 960x540)")
     description = manifest["description"]
     for language, words in (description.items() if isinstance(description, dict) else [("all", description)]):
@@ -46,7 +65,14 @@ for package in sorted(folder.glob("*.zip")):
             sys.exit(f"{package.name}: the description ({language}) has {len(words)} characters, 160 at most")
     entry = made.get(manifest["id"])
     if entry is None:
-        about = json.loads((root / "plugins" / name / "about.json").read_text("utf-8"))
+        about = json.loads((place / "about.json").read_text("utf-8"))
+        about.pop("systems", None)
+        for needed in ("author", "homepage", "license"):
+            if not about.get(needed):
+                sys.exit(f"{package.name}: about.json has no {needed}")
+        if source:
+            about["source"] = {"repository": source["repository"], "commit": source["commit"]}
+            shutil.copyfile(place / picture, root / "plugins" / name / picture)
         entry = made[manifest["id"]] = {
             "id": manifest["id"], "version": manifest["version"], "sdk": manifest.get("sdk", 1),
             "name": manifest["name"], "description": manifest["description"], "iconText": manifest.get("iconText", ""),

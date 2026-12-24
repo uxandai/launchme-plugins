@@ -1,0 +1,5 @@
+name: Build
+on: [push]
+jobs:
+  plugin:
+    uses: uxandai/launchme-plugins/.github/workflows/plugin.yml@main
