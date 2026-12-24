@@ -2,6 +2,46 @@
   "format": 1,
   "plugins": [
     {
+      "id": "launchme.backlog",
+      "version": "1.0.0",
+      "sdk": 4,
+      "name": "Backlog",
+      "description": {
+        "pl": "Co chcesz zagrać, w co grasz i co już za tobą. Listy są zwykłymi kolekcjami, a wszystko zostaje na tym komputerze.",
+        "en": "What you want to play, what you are playing and what is behind you. The lists are ordinary collections; all of it stays on this computer."
+      },
+      "iconText": "BL",
+      "tags": [
+        "context",
+        "screen",
+        "widget"
+      ],
+      "network": [],
+      "image": "https://raw.githubusercontent.com/uxandai/launchme-plugins/main/plugins/backlog/thumbnail.jpg",
+      "author": "uxandai",
+      "homepage": "https://github.com/uxandai/launchme-plugins/tree/main/plugins/backlog",
+      "license": "GPL-3.0",
+      "languages": [],
+      "credits": [],
+      "packages": {
+        "linux-x64": {
+          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-3/backlog-linux-x64.zip",
+          "sha256": "b9ba815f887d19c649a9f24c22ccaa490bafe22527a64816b12696b0deb9f817",
+          "size": 677970
+        },
+        "macos-arm64": {
+          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-3/backlog-macos-arm64.zip",
+          "sha256": "b3624cb7f57b5518ae655c39a3462f185714f675f19d39945bfb1548b74889f7",
+          "size": 91095
+        },
+        "windows-x64": {
+          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-3/backlog-windows-x64.zip",
+          "sha256": "197ed973e34c0fc595f8f42cc6f8d61a1a84c8f4b01136f64e1d9828d3512f0e",
+          "size": 217997
+        }
+      }
+    },
+    {
       "id": "launchme.nxtranslate",
       "version": "1.1.0",
       "sdk": 3,
@@ -34,19 +74,57 @@
       ],
       "packages": {
         "linux-x64": {
-          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-2/nxtranslate-linux-x64.zip",
-          "sha256": "57828b506b6c2cf55ad0a54993264aab71ad951c13798483e80b48b136a17f88",
-          "size": 717219
+          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-3/nxtranslate-linux-x64.zip",
+          "sha256": "a6cc3dcd3d8e637ea6f6ec5afa991d73994607e4917982761521f8f8e3281a6a",
+          "size": 717500
         },
         "macos-arm64": {
-          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-2/nxtranslate-macos-arm64.zip",
-          "sha256": "c14fedafccf2ff3acfff0b78d22e4691c6a3f0237d0eb15f1221af036ca7a755",
-          "size": 121428
+          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-3/nxtranslate-macos-arm64.zip",
+          "sha256": "853f49157d5fec2028fe38c2f1c08dee6e79f24660017e34be6909e39457dc43",
+          "size": 123882
         },
         "windows-x64": {
-          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-2/nxtranslate-windows-x64.zip",
-          "sha256": "6cb2aa8ca129c44f64157baf09a2c23eb5d1c57d6083efed61d983948dd8e87d",
-          "size": 244460
+          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-3/nxtranslate-windows-x64.zip",
+          "sha256": "47ea4e6bbac85084381dfaf9f1e7f69abfd753b4092556fae8c44ca2cf967bf9",
+          "size": 244747
+        }
+      }
+    },
+    {
+      "id": "launchme.scskiller",
+      "version": "1.0.0",
+      "sdk": 4,
+      "name": "SCSKiller",
+      "description": {
+        "pl": "Kompiluje shadery przed grą, żeby mniej przycinała. Działa z osobnym, darmowym programem SCSKiller, który pomoże zainstalować. Tylko Windows.",
+        "en": "Compiles a game's shaders before you play, for fewer stutters. Works with SCSKiller, a separate free program it helps you install. Windows only."
+      },
+      "iconText": "SC",
+      "tags": [
+        "integration",
+        "context",
+        "screen",
+        "widget"
+      ],
+      "network": [
+        "github.com"
+      ],
+      "image": "https://raw.githubusercontent.com/uxandai/launchme-plugins/main/plugins/scskiller/thumbnail.jpg",
+      "author": "uxandai",
+      "homepage": "https://github.com/uxandai/launchme-plugins/tree/main/plugins/scskiller",
+      "license": "GPL-3.0",
+      "languages": [],
+      "credits": [
+        {
+          "name": "SCSKiller by BlueHeisenberg",
+          "url": "https://github.com/BlueHeisenberg/SCSKiller"
+        }
+      ],
+      "packages": {
+        "windows-x64": {
+          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-3/scskiller-windows-x64.zip",
+          "sha256": "ed1ec339b1bb1cba81cfaf15e3413136720b8fcb9501978d7689d9a7e11b5030",
+          "size": 266270
         }
       }
     }
