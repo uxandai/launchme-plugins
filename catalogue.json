@@ -3,12 +3,12 @@
   "plugins": [
     {
       "id": "launchme.nxtranslate",
-      "version": "1.0.0",
-      "sdk": 2,
+      "version": "1.1.0",
+      "sdk": 3,
       "name": "NXTranslate",
       "description": {
-        "pl": "Polskie tłumaczenia gier na Switcha, z wydań ich autorów. Instalują się jako mod w emulatorze.",
-        "en": "Polish translations of Switch games, from their authors' releases. Installed as a mod in the emulator."
+        "pl": "Polskie tłumaczenia gier na Switcha, z wydań ich autorów. Instalują się jako mod w emulatorze, a gra zostaje bez zmian.",
+        "en": "Polish translations of Switch games, from their authors' releases. Installed as a mod in the emulator; the game stays as it is."
       },
       "iconText": "PL",
       "tags": [
@@ -16,6 +16,10 @@
         "screen",
         "integration"
       ],
+      "network": [
+        "github.com"
+      ],
+      "image": "https://raw.githubusercontent.com/uxandai/launchme-plugins/main/plugins/nxtranslate/thumbnail.jpg",
       "author": "uxandai",
       "homepage": "https://github.com/uxandai/launchme-plugins/tree/main/plugins/nxtranslate",
       "license": "GPL-3.0",
@@ -30,19 +34,19 @@
       ],
       "packages": {
         "linux-x64": {
-          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-1/nxtranslate-linux-x64.zip",
-          "sha256": "ea856b08aae13a6ea7e9c0fa9233ca04679c0ec1b0c9a789b6e30770292fc2ac",
-          "size": 665427
+          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-2/nxtranslate-linux-x64.zip",
+          "sha256": "57828b506b6c2cf55ad0a54993264aab71ad951c13798483e80b48b136a17f88",
+          "size": 717219
         },
         "macos-arm64": {
-          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-1/nxtranslate-macos-arm64.zip",
-          "sha256": "419d4916808b90cb197abff249ac6847e70c68977833c0cef76bcd73022464e9",
-          "size": 67758
+          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-2/nxtranslate-macos-arm64.zip",
+          "sha256": "c14fedafccf2ff3acfff0b78d22e4691c6a3f0237d0eb15f1221af036ca7a755",
+          "size": 121428
         },
         "windows-x64": {
-          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-1/nxtranslate-windows-x64.zip",
-          "sha256": "c95f78c2a5e4d6fd694f7814a1bb6a289ec2f750e4d5980ae1c9fb6ba73994c6",
-          "size": 192721
+          "url": "https://github.com/uxandai/launchme-plugins/releases/download/packages-2/nxtranslate-windows-x64.zip",
+          "sha256": "6cb2aa8ca129c44f64157baf09a2c23eb5d1c57d6083efed61d983948dd8e87d",
+          "size": 244460
         }
       }
     }
