@@ -37,6 +37,7 @@ int main(int count, char** words) {
     const auto scan = readScan(tool::output(Job::scan));
     check(scan.gpu.starts_with("Test card") && scan.games.size() == 1 && tool::exitCode(Job::scan) == 0, "what the scan said");
 
+    check(tool::start(Job::version) && within(20, [] { return !tool::running(Job::version); }) && versionOf(tool::output(Job::version)) == "1.4.11", "its version");
     check(tool::start(Job::status, "steam:1") && within(20, [] { return !tool::running(Job::status); }), "one game's details end");
     const auto details = readDetails(tool::output(Job::status), "steam:1");
     check(details && details->covered == 87 && details->shaders == "12" && readScan(tool::output(Job::scan)).games.size() == 1, "what it said, and the scan is still there");

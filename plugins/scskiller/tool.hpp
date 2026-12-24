@@ -7,7 +7,7 @@
 #include <string>
 
 namespace scskiller::tool {
-enum class Job { scan, compile, status };
+enum class Job { scan, compile, status, version };
 void open(const std::filesystem::path& folder); // The plugin's own.
 void close();
 bool installed();
@@ -17,4 +17,7 @@ bool stop();                                                          // As Ctrl
 std::string output(Job job);                                          // Both streams, the last 256 KiB; empty: never run.
 std::optional<int> exitCode(Job job);                                 // Only when this launchme started it.
 void forget(Job job);
+// SCSKiller's own installer, downloaded and checked: opened as a double click would, marked as a file from the Internet, so
+// that Windows says about it what it says about any other. Its window asks the player.
+bool install(const std::filesystem::path& setup);
 } // namespace scskiller::tool

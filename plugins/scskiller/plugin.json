@@ -9,9 +9,10 @@
   "thumbnail": "thumbnail.jpg",
   "tags": ["integration", "context", "screen", "widget"],
   "library": true,
+  "network": ["github.com"],
   "name": "SCSKiller",
-  "description": {"pl": "Kompiluje shadery przed grą, żeby mniej przycinała. Działa z programem SCSKiller, który instalujesz osobno. Tylko Windows.",
-                  "en": "Compiles a game's shaders before you play, for fewer stutters. Works with SCSKiller, which you install yourself. Windows only."},
+  "description": {"pl": "Kompiluje shadery przed grą, żeby mniej przycinała. Działa z osobnym, darmowym programem SCSKiller, który pomoże zainstalować. Tylko Windows.",
+                  "en": "Compiles a game's shaders before you play, for fewer stutters. Works with SCSKiller, a separate free program it helps you install. Windows only."},
   "settings": [
     {"id": "gentle", "type": "boolean", "default": false, "title": {"pl": "Kompiluj w tle, z niskim priorytetem (dłużej)", "en": "Compile in the background, at low priority (slower)"}}
   ],

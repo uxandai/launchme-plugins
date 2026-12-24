@@ -31,6 +31,8 @@ struct {
     std::optional<Details> details;
     std::map<std::string, int> covered; // How much of a compiled game is in the cache, as last read; kept in a file.
     std::filesystem::path folder;
+    std::string version;   // The installed SCSKiller's.
+    bool version_asked = false;
 } state;
 
 bool one(std::string_view what, std::initializer_list<std::string_view> list) { return std::find(list.begin(), list.end(), what) != list.end(); }
@@ -110,9 +112,69 @@ std::string nameOf(std::string_view id) {
 
 void missing(const Request& r, Page& page) {
     page.section(say(r, "Potrzebny jest SCSKiller", "SCSKiller is needed"));
-    page.row(say(r, "Nie ma go na tym komputerze", "It is not on this computer"),
-             say(r, "To osobny, darmowy program. Zainstaluj go i wróć tutaj.", "It is a separate, free program. Install it and come back here."));
-    page.link(say(r, "Otwórz stronę pobierania", "Open the download page"), "github.com/BlueHeisenberg/SCSKiller", download);
+    page.row(say(r, "To osobny, darmowy program", "It is a separate, free program"),
+             say(r, "Pochodzi od BlueHeisenberg, nie od nas. Pobierzemy go z oficjalnego wydania i sprawdzimy, czy plik jest cały.",
+                    "It is made by BlueHeisenberg, not by us. It is fetched from the official release and checked to be whole."));
+    page.command(say(r, "Pobierz i zainstaluj", "Download and install"),
+                 say(r, "Około 130 MB. Otworzy się jego instalator. Nie jest podpisany, więc Windows może ostrzec.",
+                        "About 130 MB. Its installer opens. It is not signed, so Windows may warn you."), "get", true, "download");
+    page.command(say(r, "Mam już SCSKillera, sprawdź", "I have SCSKiller, check"), {}, "scan");
+    page.link(say(r, "Strona SCSKillera", "SCSKiller's page"), "github.com/BlueHeisenberg/SCSKiller", download);
+}
+
+std::string ownVersion() { // The installed one's, asked for once.
+    if (state.version.empty() && !tool::running(Job::version)) {
+        state.version = versionOf(tool::output(Job::version));
+        if (state.version.empty() && !std::exchange(state.version_asked, true)) tool::start(Job::version);
+    }
+    return state.version;
+}
+json::Value wanted(std::string id, std::string url, std::string status) { // One request to launchme (SDK 2, "Requests").
+    auto one = json::object();
+    one.properties["id"] = json::string(std::move(id));
+    one.properties["url"] = json::string(std::move(url));
+    auto out = json::object();
+    out.properties["requests"] = json::array();
+    out.properties["requests"].elements.push_back(std::move(one));
+    out.properties["status"] = json::string(std::move(status));
+    return out;
+}
+const json::Value* answered(const Request& r, std::string_view id) {
+    for (const auto& one : field(r.params, "responses").elements) if (text(one, "id") == id) return &one;
+    return nullptr;
+}
+// Installing and updating are the same: the newest release's own installer, which this PC's owner then clicks through.
+json::Value get(const Request& r) {
+    constexpr std::string_view from = "https://github.com/BlueHeisenberg/SCSKiller/releases/download/", name = "SCSKiller-Setup.exe";
+    const auto failed = [&] { return message(say(r, "Nie udało się pobrać SCSKillera. Spróbuj później albo pobierz go z jego strony.", "SCSKiller could not be fetched. Try later, or get it from its page.")); };
+    if (const auto* file = answered(r, "setup")) {
+        if (!flag(*file, "ok")) return failed();
+        if (tool::running(Job::compile) || tool::running(Job::scan) || tool::running(Job::status)) return message(say(r, "SCSKiller jest teraz zajęty", "SCSKiller is busy now"));
+        if (!tool::install(state.folder / name)) return message(say(r, "Instalator SCSKillera się nie otworzył", "SCSKiller's installer did not open"));
+        state.version.clear(); state.version_asked = false; state.scanned = false; tool::forget(Job::version);
+        return message(say(r, "Otwarto instalator SCSKillera. Dokończ w jego oknie i wróć tutaj.", "SCSKiller's installer is open. Finish in its window and come back here."));
+    }
+    if (const auto* answer = answered(r, "release")) {
+        const auto release = flag(*answer, "ok") ? json::parse(text(*answer, "body")) : std::nullopt;
+        if (!release) return failed();
+        const auto latest = versionOf(text(*release, "tag_name")), here = tool::installed() ? versionOf(tool::output(Job::version)) : std::string{};
+        if (!here.empty() && !latest.empty() && !newer(latest, here)) return message(say(r, "Masz najnowszego SCSKillera: ", "You have the newest SCSKiller: ") + here);
+        for (const auto& asset : field(*release, "assets").elements) {
+            const auto url = text(asset, "browser_download_url"), digest = text(asset, "digest");
+            const auto size = field(asset, "size").numeric;
+            if (text(asset, "name") != name) continue;
+            if (!url.starts_with(from) || !digest.starts_with("sha256:") || digest.size() != 71 || size <= 0 || size > 1024.0 * 1024 * 1024) break; // Nothing to check it with: not taken.
+            auto out = wanted("setup", url, say(r, "Pobieram SCSKillera ", "Fetching SCSKiller ") + latest);
+            auto& one = out.properties["requests"].elements.front();
+            one.properties["file"] = json::string(std::string(name));
+            one.properties["size"] = json::number(size);
+            one.properties["sha256"] = json::string(digest.substr(7));
+            return out;
+        }
+        return failed();
+    }
+    if (tool::running(Job::compile) || tool::running(Job::scan) || tool::running(Job::status)) return message(say(r, "SCSKiller jest teraz zajęty", "SCSKiller is busy now"));
+    return wanted("release", "https://api.github.com/repos/BlueHeisenberg/SCSKiller/releases/latest", say(r, "Sprawdzam najnowsze wydanie…", "Looking for the newest release…"));
 }
 
 // The compile that goes on, whichever game it is for.
@@ -174,6 +236,9 @@ json::Value games(const Request& r) {
     else {
         if (known.empty()) page.row(say(r, "SCSKiller nie zna żadnej gry z tej biblioteki", "SCSKiller knows none of this library's games"), lastError(tool::output(Job::scan)));
         page.command(say(r, "Sprawdź ponownie", "Check again"), {}, "scan");
+        const auto version = ownVersion();
+        page.command(say(r, "Zaktualizuj SCSKillera", "Update SCSKiller"),
+                     (version.empty() ? std::string{} : say(r, "Masz ", "You have ") + version + ". ") + say(r, "Nowszą wersję pobierzemy z oficjalnego wydania", "A newer one is fetched from the official release"), "get", true, "download");
     }
     return page.response();
 }
@@ -324,6 +389,8 @@ json::Value handle(const Request& r) {
     if (r.method == "activate") {
         state = {}; state.folder = path(text(r.params, "dataDirectory"));
         tool::open(state.folder); loadCovered();
+        tool::forget(Job::version); // It may have been updated meanwhile.
+        std::error_code ec; std::filesystem::remove(state.folder / "SCSKiller-Setup.exe", ec); // Used already.
         return json::object();
     }
     if (r.method == "deactivate") { tool::close(); state = {}; return json::object(); }
@@ -339,6 +406,7 @@ json::Value command(const Request& r) {
     if (r.command == "open") { pick(r, true); return shown(r); }
     if (r.command == "compile") return compile(r);
     if (r.command == "all") return all(r);
+    if (r.command == "get") return get(r);
     if (r.command == "stop") return stop(r);
     if (r.command == "scan") { readBack(); scan(); return shown(r); }
     // "board" opens the list; its refresh keeps the game opened from it. "list" is Back.

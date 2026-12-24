@@ -36,6 +36,10 @@ struct Progress {
 std::optional<Progress> readProgress(std::string_view text); // The last line that says how the compile goes.
 std::string lastError(std::string_view text);                // The last "error: …" without the word, or nothing.
 
+// "1.4.11", also out of "v1.4.11" and "1.4.11+abc"; empty: no version.
+std::string versionOf(std::string_view text);
+bool newer(std::string_view one, std::string_view than);
+
 // The library's game among those SCSKiller found: by the store's identifier, then by the same name.
 const Game* match(const std::vector<Game>& games, std::string_view key, std::string_view name);
 std::string cacheSize(const Game& game); // "1.2 GB" of its labels, or nothing.

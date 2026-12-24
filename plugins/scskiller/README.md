@@ -18,7 +18,9 @@ the page, or launchme, and it goes on. Do not start that game meanwhile. **Stop*
 ## Needs
 
 - Windows, and launchme 1.2.4 or newer. On other systems the shop shows it greyed out.
-- SCSKiller itself, installed by you from [its page](https://github.com/BlueHeisenberg/SCSKiller). It is not in the package.
+- SCSKiller itself. The plugin fetches it (and later its updates) from [the official releases](https://github.com/BlueHeisenberg/SCSKiller/releases), checks the
+  file against the release's SHA-256 and opens its installer; the rest is in the installer's own window. SCSKiller is not signed yet, so Windows may warn you.
+  It is not in our package, and you may as well install it yourself.
 
 The coverage is SCSKiller's own number: how much of the shaders it knows of waits ready in the driver's cache. It is read when you open a game's window.
 There are no live numbers in a running game: SCSKiller's command line gives none.

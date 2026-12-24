@@ -9,6 +9,7 @@ static BOOL WINAPI control(DWORD kind) { if (kind != CTRL_C_EVENT) return FALSE;
 
 int main(int count, char** words) {
     setvbuf(stdout, nullptr, _IONBF, 0);
+    if (count > 1 && !std::strcmp(words[1], "--version")) { std::printf("1.4.11\r\n"); return 0; }
     if (count > 1 && !std::strcmp(words[1], "scan")) {
         std::printf("GPU: Test card, driver 1.0 (Test)\r\nReady               steam:1                  One  - ready\r\n");
         return 0;

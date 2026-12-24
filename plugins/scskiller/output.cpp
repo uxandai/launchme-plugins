@@ -136,6 +136,27 @@ std::string lastError(std::string_view text) {
     return out;
 }
 
+std::string versionOf(std::string_view text) {
+    text = trim(text.substr(0, text.find('\n')));
+    if (text.starts_with('v')) text.remove_prefix(1);
+    size_t end = 0;
+    while (end < text.size() && (digit(text[end]) || text[end] == '.')) ++end;
+    text = text.substr(0, end);
+    return text.empty() || text.size() > 40 || !digit(text.front()) || !digit(text.back()) || text.find("..") != std::string_view::npos ? std::string{} : std::string(text);
+}
+bool newer(std::string_view one, std::string_view than) {
+    while (!one.empty() || !than.empty()) {
+        const auto next = [](std::string_view& from) {
+            const auto end = std::min(from.find('.'), from.size());
+            const auto value = std::atoi(std::string(from.substr(0, end)).c_str());
+            from.remove_prefix(std::min(end + 1, from.size()));
+            return value;
+        };
+        if (const int a = next(one), b = next(than); a != b) return a > b;
+    }
+    return false;
+}
+
 const Game* match(const std::vector<Game>& games, std::string_view key, std::string_view name) {
     for (const auto& game : games) if (game.id == key) return &game;
     const auto wanted = plain(name);

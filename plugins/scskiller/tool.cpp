@@ -11,13 +11,14 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <shellapi.h>
 #endif
 
 namespace fs = std::filesystem;
 namespace scskiller::tool {
 namespace {
 fs::path folder;
-fs::path log(Job job) { return folder / (job == Job::scan ? "scan.txt" : job == Job::status ? "status.txt" : "compile.txt"); }
+fs::path log(Job job) { return folder / (job == Job::scan ? "scan.txt" : job == Job::status ? "status.txt" : job == Job::version ? "version.txt" : "compile.txt"); }
 size_t slot(Job job) { return static_cast<size_t>(job); }
 #ifdef _WIN32
 struct Handle {
@@ -29,7 +30,7 @@ struct Handle {
     ~Handle() { if (value) CloseHandle(value); }
     explicit operator bool() const { return value != nullptr; }
 };
-std::array<Handle, 3> processes;
+std::array<Handle, 4> processes;
 fs::path pidFile() { return folder / "compile.pid"; }
 
 fs::path program() {
@@ -64,6 +65,7 @@ bool start(Job job, const std::string& id, bool gentle) {
     const auto exe = program();
     std::wstring line = L"\"" + exe.wstring() + L"\" ";
     if (job == Job::scan) line += L"scan";
+    else if (job == Job::version) line += L"--version";
     else if (job == Job::status) line += L"status \"" + std::wstring(id.begin(), id.end()) + L"\"";
     else line += L"compile " + (id.empty() ? std::wstring(L"--all-ready") : L"\"" + std::wstring(id.begin(), id.end()) + L"\"") + (gentle ? L" --idle" : L"");
 
@@ -111,6 +113,16 @@ bool stop() {
     return sent;
 }
 
+bool install(const fs::path& setup) {
+    std::ofstream(fs::path(setup.wstring() + L":Zone.Identifier")) << "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://github.com/BlueHeisenberg/SCSKiller/releases\r\n";
+    SHELLEXECUTEINFOW what{sizeof(what)};
+    what.fMask = SEE_MASK_NOASYNC;
+    what.lpVerb = L"open";
+    what.lpFile = setup.c_str();
+    what.nShow = SW_SHOWNORMAL;
+    return ShellExecuteExW(&what) != FALSE;
+}
+
 std::optional<int> exitCode(Job job) {
     DWORD code = 0;
     const auto& process = processes[slot(job)];
@@ -123,6 +135,7 @@ bool installed() { return false; }
 bool running(Job) { return false; }
 bool start(Job, const std::string&, bool) { return false; }
 bool stop() { return false; }
+bool install(const fs::path&) { return false; }
 std::optional<int> exitCode(Job) { return std::nullopt; }
 #endif
 

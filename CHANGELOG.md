@@ -15,7 +15,7 @@ For launchme 1.2.4.
 
 ### SCSKiller 1.0.0, new
 
-- Windows only. Works with [SCSKiller](https://github.com/BlueHeisenberg/SCSKiller), which you install yourself.
+- Windows only. Works with [SCSKiller](https://github.com/BlueHeisenberg/SCSKiller), a separate program: the plugin can fetch it and its updates from the official releases, checked, and opens its installer.
 - Shader precompilation: which of your installed games are supported, which are worth compiling, one game or all that are ready, with the progress.
 - A game's coverage in percent, its shaders, cache, last compile and last play. The percentage is on the game's page and in a widget, also over the running game.
 - Goes on when you leave the page or launchme; Stop lets it finish what it has started.

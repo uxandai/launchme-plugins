@@ -63,11 +63,25 @@ int main() {
     check(!readProgress("") && !readProgress("nothing to compile\n") && lastError("x\nerror: no game matches 'a'\r\n") == "no game matches 'a'", "no progress, an error");
     check(safeId("steam:2909400") && safeId("xbox:A.B_8wekyb3d8bbwe") && !safeId("a\" --x") && !safeId("--all-ready") && !safeId(""), "what may go on a command line");
 
+    check(versionOf("v1.4.11") == "1.4.11" && versionOf("1.4.11+39e5a38\r\n") == "1.4.11" && versionOf("error: x").empty() && versionOf("").empty() && versionOf("1..2").empty(), "a version");
+    check(newer("1.4.11", "1.4.9") && newer("1.5", "1.4.11") && !newer("1.4.11", "1.4.11") && !newer("1.4", "1.4.0") && !newer("1.4.9", "1.4.11"), "a newer version");
+
     check(ask(R"({"method":"activate","params":{"dataDirectory":"."}})") == "{}", "activate");
 #ifndef _WIN32
     const auto page = ask(R"({"method":"command","language":"en","params":{"command":"game","game":{"key":"steam:620","name":"Portal 2"}}})");
     check(page.find("SCSKiller is needed") != std::string::npos && page.find("releases/latest") != std::string::npos, "without SCSKiller");
 #endif
+    const auto get = [](const std::string& more) { return ask(R"({"method":"command","language":"en","params":{"command":"get")" + more + "}}"); };
+    check(get("").find("api.github.com/repos/BlueHeisenberg/SCSKiller/releases/latest") != std::string::npos, "asks for the newest release");
+    const auto release = [&](const std::string& url, const std::string& digest) {
+        return get(R"(,"responses":[{"id":"release","ok":true,"body":"{\"tag_name\":\"v1.4.11\",\"assets\":[{\"name\":\"SCSKiller-Setup.exe\",\"size\":126209702,\"digest\":\")" + digest + R"(\",\"browser_download_url\":\")" + url + R"(\"}]}"}])");
+    };
+    const std::string sum(64, 'a'), own = "https://github.com/BlueHeisenberg/SCSKiller/releases/download/v1.4.11/SCSKiller-Setup.exe";
+    const auto fetch = release(own, "sha256:" + sum);
+    check(fetch.find("\"requests\"") != std::string::npos && fetch.find(sum) != std::string::npos && fetch.find("126209702") != std::string::npos, "the installer with its sum and size");
+    check(release("https://github.com/someone/else/releases/download/x/SCSKiller-Setup.exe", "sha256:" + sum).find("\"requests\"") == std::string::npos, "not from anywhere else");
+    check(release(own, "").find("\"requests\"") == std::string::npos, "not without a sum");
+    check(get(R"(,"responses":[{"id":"setup","ok":false}])").find("could not be fetched") != std::string::npos, "a broken file is not opened");
     check(ask(R"({"method":"deactivate","params":{}})") == "{}", "deactivate");
     if (!failures) std::printf("SCSKiller: all good\n");
     return failures;
