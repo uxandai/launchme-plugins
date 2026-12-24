@@ -1,0 +1,100 @@
+# The overlay as modules of the game, and the one line that starts it, as its own build does on Android.
+[manifest]
+version = "1.0.0"
+priority = 0
+
+[[patches]]
+[patches.module]
+source = "dsbridge.lua"
+before = "main.lua"
+name = "dsbridge"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/bridge.lua"
+before = "main.lua"
+name = "dualscreen.bridge"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/buttons.lua"
+before = "main.lua"
+name = "dualscreen.buttons"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/events.lua"
+before = "main.lua"
+name = "dualscreen.events"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/gamepad.lua"
+before = "main.lua"
+name = "dualscreen.gamepad"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/hud.lua"
+before = "main.lua"
+name = "dualscreen.hud"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/init.lua"
+before = "main.lua"
+name = "dualscreen.init"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/keyboard.lua"
+before = "main.lua"
+name = "dualscreen.keyboard"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/layout.lua"
+before = "main.lua"
+name = "dualscreen.layout"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/led.lua"
+before = "main.lua"
+name = "dualscreen.led"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/menu.lua"
+before = "main.lua"
+name = "dualscreen.menu"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/render.lua"
+before = "main.lua"
+name = "dualscreen.render"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/sections.lua"
+before = "main.lua"
+name = "dualscreen.sections"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/settings.lua"
+before = "main.lua"
+name = "dualscreen.settings"
+
+[[patches]]
+[patches.module]
+source = "dualscreen/snapshot.lua"
+before = "main.lua"
+name = "dualscreen.snapshot"
+
+[[patches]]
+[patches.copy]
+target = "main.lua"
+position = "append"
+sources = ["start.lua"]

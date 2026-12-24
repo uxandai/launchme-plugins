@@ -1,0 +1,22 @@
+{
+  "apiVersion": 1,
+  "sdk": 4,
+  "architecture": "@ARCHITECTURE@",
+  "id": "launchme.scskiller",
+  "version": "1.0.0",
+  "entry": "scskiller@LIBRARY@",
+  "iconText": "SC",
+  "thumbnail": "thumbnail.jpg",
+  "tags": ["integration", "context", "screen"],
+  "library": true,
+  "name": "SCSKiller",
+  "description": {"pl": "Kompiluje shadery przed grą, żeby mniej przycinała. Działa z programem SCSKiller, który instalujesz osobno. Tylko Windows.",
+                  "en": "Compiles a game's shaders before you play, for fewer stutters. Works with SCSKiller, which you install yourself. Windows only."},
+  "settings": [
+    {"id": "gentle", "type": "boolean", "default": false, "title": {"pl": "Kompiluj w tle, z niskim priorytetem (dłużej)", "en": "Compile in the background, at low priority (slower)"}}
+  ],
+  "contributions": [
+    {"id": "game", "kind": "context", "title": {"pl": "Shadery (SCSKiller)", "en": "Shaders (SCSKiller)"}, "command": "game"},
+    {"id": "board", "kind": "page", "title": {"pl": "Shadery gier", "en": "Game shaders"}, "command": "board"}
+  ]
+}

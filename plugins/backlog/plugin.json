@@ -1,0 +1,25 @@
+{
+  "apiVersion": 1,
+  "sdk": 4,
+  "architecture": "@ARCHITECTURE@",
+  "id": "launchme.backlog",
+  "version": "1.0.0",
+  "entry": "backlog@LIBRARY@",
+  "iconText": "BL",
+  "thumbnail": "thumbnail.jpg",
+  "tags": ["context", "screen", "widget"],
+  "library": true,
+  "name": "Backlog",
+  "description": {"pl": "Co chcesz zagrać, w co grasz i co już za tobą. Listy są zwykłymi kolekcjami, a wszystko zostaje na tym komputerze.",
+                  "en": "What you want to play, what you are playing and what is behind you. The lists are ordinary collections; all of it stays on this computer."},
+  "settings": [
+    {"id": "collections", "type": "boolean", "default": true, "title": {"pl": "Listy jako kolekcje w bibliotece", "en": "Lists as collections in the library"}},
+    {"id": "automatic", "type": "boolean", "default": true, "title": {"pl": "Uruchomiona gra z listy przechodzi do „Gram”", "en": "A game from the list moves to \"Playing\" when you start it"}}
+  ],
+  "contributions": [
+    {"id": "state", "kind": "context", "title": "Backlog", "command": "state"},
+    {"id": "board", "kind": "page", "title": {"pl": "Mój backlog", "en": "My backlog"}, "command": "board"},
+    {"id": "now", "kind": "widget", "title": "Backlog", "text": {"pl": "Otwórz listy", "en": "Open the lists"}, "command": "board"},
+    {"id": "lists", "kind": "badges", "command": "lists"}
+  ]
+}

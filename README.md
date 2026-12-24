@@ -5,6 +5,10 @@ Plugins for [launchme](https://github.com/uxandai/launchme), installed from **St
 | Plugin | What it does | Uses |
 | --- | --- | --- |
 | [NXTranslate](plugins/nxtranslate) | Polish translations of Switch games, installed as a mod in your emulator | the public feed of [NXTranslate](https://github.com/TieruYT/NXTranslate) by Tieru |
+| [Backlog](plugins/backlog) | What you want to play, play and have finished, as collections of the library. Needs launchme 1.2.4 | a file on your computer |
+| [SCSKiller](plugins/scskiller) | Compiles a game's shaders before you play. Windows only. Needs launchme 1.2.4 | [SCSKiller](https://github.com/BlueHeisenberg/SCSKiller) by BlueHeisenberg, which you install yourself |
+
+And a mod for a game: [Balatro on two screens, with your phone as the second](mods/balatro-second-screen).
 
 launchme reads [`catalogue.json`](catalogue.json) from this repository. Each plugin has a package for each system with its
 SHA-256, and launchme opens a package only when the checksum agrees. Nothing is installed or updated without your click.
