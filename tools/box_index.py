@@ -1,10 +1,12 @@
-"""Makes boxes/boxes.zip: which scans of a game's box (front, back, spine) the LaunchBox Games Database has.
+"""Makes boxes/boxes.zip: which scans of a game's box (front, back, spine) and of what lay in it (its cartridge or disc)
+the LaunchBox Games Database has.
 
 Only names of files, no pictures: launchme fetches a picture from images.launchbox-app.com when a player looks at a box of
 a game they have. Run: python3 tools/box_index.py Metadata.zip boxes/boxes.zip
 (Metadata.zip: https://gamesdb.launchbox-app.com/Metadata.zip)
 
-Each platform is a file <platform>.tsv of lines "key<TAB>front<TAB>back<TAB>spine" sorted by key; an empty column: no scan.
+Each platform is a file <platform>.tsv of lines "key<TAB>front<TAB>back<TAB>spine<TAB>medium" sorted by key; an empty column: no scan
+(medium: the cartridge's or card's front, or the disc; launchme before 1.4.1 reads the first four columns only).
 The key is the title as launchme's box_scans::key makes it (src/artwork/box_scans.cpp).
 """
 import collections, re, sys, unicodedata, zipfile
@@ -19,9 +21,15 @@ PLATFORMS = {
     'Nintendo DS': 'DS', 'Nintendo 3DS': '3DS', 'Nintendo 64': 'N64', 'Super Nintendo Entertainment System': 'SNES',
     'Nintendo Entertainment System': 'NES', 'Nintendo Game Boy': 'Game Boy', 'Nintendo Game Boy Color': 'Game Boy Color', 'Nintendo Game Boy Advance': 'Game Boy Advance',
     'Sega Genesis': 'Mega Drive', 'Sega Dreamcast': 'Dreamcast', 'Sega Saturn': 'Saturn', 'Sega Master System': 'Master System',
+    'Atari 2600': 'Atari 2600', 'NEC TurboGrafx-16': 'PC Engine', 'SNK Neo Geo AES': 'Neo Geo', 'Nintendo Famicom Disk System': 'Famicom Disk System',
+    'Commodore 64': 'Commodore 64', 'Sinclair ZX Spectrum': 'ZX Spectrum', 'Amstrad CPC': 'Amstrad CPC',
 }
+# What a platform's games came on, as the database calls its scan; diskettes are drawn, not scanned.
+CARTRIDGES = {'DS', '3DS', 'N64', 'SNES', 'NES', 'Game Boy', 'Game Boy Color', 'Game Boy Advance', 'Mega Drive', 'Master System', 'Switch', 'Switch 2', 'PS Vita',
+              'Atari 2600', 'PC Engine', 'Neo Geo', 'Famicom Disk System', 'Commodore 64', 'ZX Spectrum', 'Amstrad CPC'}
+MEDIUM = {table: 'Cart - Front' if table in CARTRIDGES else '' if table in ('DOS', 'Amiga') else 'Disc' for table in PLATFORMS.values()}
 WEST = ['Europe', 'United Kingdom', 'North America', 'United States', 'World', None, 'Australia', 'Canada', 'Oceania']
-SIDES = {'Box - Front': 0, 'Box - Back': 1, 'Box - Spine': 2}
+SIDES = {'Box - Front': 0, 'Box - Back': 1, 'Box - Spine': 2, 'Cart - Front': 3, 'Disc': 3}
 NAME = re.compile(r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpg|png)$')
 
 def key(title):
@@ -31,7 +39,7 @@ def key(title):
     return ''.join(word for word in words if word not in ('the', 'a', 'an'))
 
 def pick(scans):
-    regions = collections.defaultdict(lambda: ['', '', ''])
+    regions = collections.defaultdict(lambda: ['', '', '', ''])
     for side, region, name in scans:
         if not regions[region][side]: regions[region][side] = name
     rank = lambda region: WEST.index(region) if region in WEST else 50
@@ -52,7 +60,7 @@ def main(source, target):
             if item.tag == 'Game': games[item.findtext('DatabaseID')] = (item.findtext('Name'), item.findtext('Platform'))
             elif item.tag == 'GameAlternateName': others[item.findtext('DatabaseID')].append(item.findtext('AlternateName') or '')
             elif item.tag == 'GameImage' and item.findtext('Type') in SIDES and NAME.match(item.findtext('FileName') or ''):
-                scans[item.findtext('DatabaseID')].append((SIDES[item.findtext('Type')], item.findtext('Region') or None, item.findtext('FileName')))
+                scans[item.findtext('DatabaseID')].append((item.findtext('Type'), item.findtext('Region') or None, item.findtext('FileName')))
             else: 
                 if item.tag != 'GameImage': continue
             root.clear()
@@ -60,8 +68,10 @@ def main(source, target):
     for own in (True, False): # A game's own name before another's alternate one.
         for game, (title, platform) in games.items():
             table = PLATFORMS.get(platform)
-            if not table or not any(side for side, _, _ in scans.get(game, [])): continue
-            row = pick(scans[game])
+            if not table: continue
+            wanted = [(SIDES[kind], region, name) for kind, region, name in scans.get(game, []) if SIDES[kind] < 3 or kind == MEDIUM[table]]
+            if not any(side for side, _, _ in wanted): continue
+            row = pick(wanted)
             for name in [title] if own else others[game]:
                 if (made := key(name or '')) and made not in tables[table]: tables[table][made] = row
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as out:
