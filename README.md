@@ -1,12 +1,13 @@
 # launchme plugins
 
-Extras for [launchme](https://github.com/uxandai/launchme): translations, a backlog, shaders compiled ahead, a phone as a second screen.
+Extras for [launchme](https://github.com/uxandai/launchme): translations, a backlog, your ratings, shaders compiled ahead, a phone as a second screen.
 Everything around plugins lives in this one repository: the plugins, the mods for games, the catalogue launchme installs from, and the
 SDK's helpers. Plugins by others can stay in their own repositories and still be in the catalogue: [how to add yours](CONTRIBUTING.md).
 
 | | What it does | Systems | launchme |
 | --- | --- | --- | --- |
 | [**Backlog**](plugins/backlog) | What you want to play, are playing and have finished: lists in your library, a badge on the game's page | Windows, Linux, macOS | 1.2.4 |
+| [**Ratings**](plugins/ratings) | Your own stars for games, in halves: click and drag. The best get a collection | Windows, Linux, macOS | 1.4.2 |
 | [**SCSKiller**](plugins/scskiller) | Compiles a game's shaders before you play, for fewer stutters | Windows | 1.2.4 |
 | [**NXTranslate**](plugins/nxtranslate) | Polish translations of Switch games, installed as a mod in your emulator | Windows, Linux, macOS | 1.1.2 |
 | [**Balatro on two screens**](mods/balatro-second-screen) | A mod, not a plugin: your hand and the shop on the phone, the table on the big screen. A proof of concept | Windows, Linux, macOS | 1.2.4 |

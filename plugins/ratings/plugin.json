@@ -1,0 +1,25 @@
+{
+  "apiVersion": 1,
+  "sdk": 5,
+  "architecture": "@ARCHITECTURE@",
+  "id": "launchme.ratings",
+  "version": "1.0.0",
+  "entry": "ratings@LIBRARY@",
+  "iconText": "OC",
+  "thumbnail": "thumbnail.jpg",
+  "tags": ["context", "screen", "widget"],
+  "library": true,
+  "name": {"pl": "Oceny", "en": "Ratings"},
+  "description": {"pl": "Twoje oceny gier: pięć gwiazdek, co pół. Kliknij i przeciągnij. Najlepsze trafiają do kolekcji, a wszystko zostaje na tym komputerze.",
+                  "en": "Your own ratings: five stars, in halves. Click and drag. The best get a collection, and all of it stays on this computer."},
+  "settings": [
+    {"id": "invite", "type": "boolean", "default": true, "title": {"pl": "„Oceń” na stronie gry bez oceny", "en": "\"Rate\" on the page of a game without a rating"}},
+    {"id": "collection", "type": "boolean", "default": true, "title": {"pl": "Kolekcja gier od 4 gwiazdek", "en": "A collection of games with 4 stars or more"}}
+  ],
+  "contributions": [
+    {"id": "rate", "kind": "context", "title": {"pl": "Oceń", "en": "Rate"}, "command": "rate"},
+    {"id": "board", "kind": "page", "title": {"pl": "Moje oceny", "en": "My ratings"}, "command": "board"},
+    {"id": "count", "kind": "widget", "title": {"pl": "Oceny", "en": "Ratings"}, "text": {"pl": "Otwórz oceny", "en": "Open the ratings"}, "command": "board"},
+    {"id": "marks", "kind": "badges", "command": "marks"}
+  ]
+}

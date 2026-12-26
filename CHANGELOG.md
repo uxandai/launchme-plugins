@@ -2,6 +2,18 @@
 
 What changed in the plugins, the mods and the SDK's helpers, newest first. A heading is the tag it came out with; each plugin has a version of its own.
 
+## packages-4 (2026-12-26)
+
+For launchme 1.4.2.
+
+### Ratings 1.0.0, new
+
+- Five stars, in halves. A button on the game's page opens them: click, or press and drag across. On the pad: left and right.
+- Games from 4 stars up have their own collection, and "My ratings" shows everything you rated, the best first.
+- The heart stays what it was: your favourites.
+
+The other plugins are the same as before.
+
 ## packages-3 (2026-12-24)
 
 For launchme 1.2.4.
