@@ -59,7 +59,7 @@ local function session()
         return true
     end
     if not send(message("H", ('{"name":"Balatro","app":"2379780","width":%d,"height":%d}'):format(width, height))) then link:close(); return end
-    local data, count, good = "", 0, true
+    local data, count, good, last_send = "", 0, true, love.timer.getTime()
     while good do
         local frame = frames:demand(0.004)
         while frames:getCount() > 0 do frame = frames:pop() or frame end -- Only the newest.
@@ -69,11 +69,20 @@ local function session()
             if type(frame) ~= "string" then frame:release() end
             link:settimeout(5)
             good = send("R" .. bytes(#pixels + 8, 4) .. bytes(count, 4) .. bytes(width, 2) .. bytes(height, 2)) and send(pixels)
+            last_send = love.timer.getTime()
+        elseif love.timer.getTime() - last_send >= 2 then
+            -- A reset on Windows can leave nonblocking receives timing out forever.
+            -- Probe an idle connection with an empty extension message (no picture).
+            link:settimeout(2)
+            good = send(message("P", ""))
+            last_send = love.timer.getTime()
         end
         link:settimeout(0)
         local whole, problem, part = link:receive(4096)
         data = data .. (whole or part or "")
-        if problem == "closed" then good = false end
+        -- Nonblocking reads normally time out. A Windows connection reset can
+        -- report a different error than "closed" and must also end the session.
+        if problem and problem ~= "timeout" then good = false end
         while #data >= 5 do
             local length = number(data, 2, 4)
             if #data < 5 + length then break end
